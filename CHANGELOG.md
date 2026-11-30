@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
-## [Unreleased]
+## [1.28.0] "Rusted Alley" - 2026-11-30
 
 ### Added
 - **Linux desktop integration.** `nightgrid --hidden` starts in the tray with alerts, checks and tunnels running, and **Settings → General → Start Nightgrid at login (in the tray)** adds it to your desktop's autostart (and can switch off a system-wide entry just for you). A second launch never starts a second copy: it hands over to the running one, which shows its window. `nightgrid://host/NAME[/terminal|/files|/docker|/services]`, `ssh://` and `sftp://` links open the matching saved host's view after you confirm what they'll do; a link to an unknown host offers a one-off terminal with the command typed in but not run. `nightgrid hosts --json`, `nightgrid status --json` and `nightgrid tunnel start|stop ID` give desktops and scripts read-only host, alert and tunnel data without opening a window. Notifications are grouped under Nightgrid (so Plasma and GNOME let you set sounds and popups for them), critical alerts are urgent, and clicking an alert notification opens that alert. Installs managed by a distribution's package manager turn the built-in updater off and say so in Settings. See the README's Linux section.
