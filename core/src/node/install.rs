@@ -28,7 +28,6 @@ pub struct Release {
     pub assets: Vec<Asset>,
     /// `uname -m` → asset arch from the release's `manifest.json` (node
     /// 0.28.0+, spec 0022 §2); empty for older releases, which use [`arch`].
-    #[serde(default)]
     pub uname: std::collections::BTreeMap<String, String>,
 }
 
