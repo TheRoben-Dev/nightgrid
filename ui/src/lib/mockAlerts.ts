@@ -14,6 +14,9 @@ const active: Alert[] = [
   { id: 4, key: "host:2", kind: "hostOffline", severity: "critical", title: "server02", detail: "unreachable: connection timed out", hostId: 2, since: now() - 300, resolved: null, causedBy: null, silenced: null },
   { id: 3, key: "docker:2:worker", kind: "containerDown", severity: "critical", title: "worker on server02", detail: "exited with code 137 (killed, maybe out of memory)", hostId: 2, since: now() - 240, resolved: null, causedBy: null, silenced: null },
   { id: 6, key: "disk:1:/volume1", kind: "diskFull", severity: "warn", title: "server01", detail: "/volume1 is 94% full (220 GB free)", hostId: 1, since: now() - 86400 * 3, resolved: null, causedBy: null, silenced: null },
+  { id: 7, key: "logs:1:container/jellyfin:new:0011223344556677", kind: "logNewError", severity: "warn", title: "jellyfin on server01", detail: "09:30:12.481 [ERR] Error processing request: failed to open /config/data/library.db (3 times in the last few minutes)", hostId: 1, since: now() - 120, resolved: null, causedBy: null, silenced: null },
+  { id: 8, key: "logs:1:container/immich-server:new:8899aabbccddeeff", kind: "logNewError", severity: "warn", title: "immich-server on server01", detail: "09:30:14 ERROR [Microservices] Unable to run job handler (thumbnailGeneration): connect ECONNREFUSED 172.18.0.4:5432 (seen 5 times)", hostId: 1, since: now() - 118, resolved: null, causedBy: null, silenced: null },
+  { id: 9, key: "logs:1:container/paperless:new:1234567890abcdef", kind: "logNewError", severity: "critical", title: "paperless on server01", detail: "09:30:15 [CRITICAL] database disk image is malformed (fatal)", hostId: 1, since: now() - 115, resolved: null, causedBy: null, silenced: null },
   { id: 5, key: "svc:3", kind: "serviceDown", severity: "critical", title: "Photos", detail: "connection refused", hostId: null, since: now() - 200, resolved: null, causedBy: null, silenced: null },
 ];
 let silences: Silence[] = [
