@@ -468,6 +468,9 @@ import {
   type Replay_Serialize as Replay,
   type ReplayEvent_Serialize as ReplayEvent,
   type ReplaySource,
+  type LinkRequest_Serialize as LinkRequest,
+  type AutostartInfo_Serialize as AutostartInfo,
+  type DesktopLinkView,
 } from "./bindings";
 import { mockAlerts } from "./mockAlerts";
 import { mockUps } from "./mockUps";
@@ -518,6 +521,8 @@ import { mockSystem } from "./mockSystem";
 export const mockAuthNotices: HostAuthNotice[] = [];
 
 export type { AuthNotice, HostAuthNotice, LogEventView, LogNote, PlatformSupport, SupportLevel };
+
+export type { LinkRequest, AutostartInfo, DesktopLinkView };
 
 export type {
   ChatTurn,
@@ -1077,6 +1082,7 @@ const mock = {
       keychain: { available: false, detail: "running outside Tauri" },
       dmabufDisabled: false,
       agentHint: null,
+      packaged: false,
     };
   },
   async settingsGet(): Promise<AppSettings> {
@@ -1140,6 +1146,11 @@ function jobsChannel(listener: (jobs: JobView[]) => void) {
 
 export const api = {
   appInfo: (): Promise<AppInfo> => (T() ? commands.appInfo() : mock.appInfo()),
+  /** Links handed to the app (D-210), each handed out once. */
+  desktopLinksTake: (): Promise<LinkRequest[]> => (T() ? commands.desktopLinksTake() : Promise.resolve([])),
+  autostartGet: (): Promise<AutostartInfo> =>
+    T() ? commands.autostartGet() : Promise.resolve({ supported: false, enabled: false, system: false, path: null }),
+  autostartSet: (on: boolean): Promise<AutostartInfo> => (T() ? commands.autostartSet(on) : Promise.reject(new Error("desktop app only"))),
   /** Saves a diagnostics report where the user picks; the path, or null if cancelled. */
   diagnosticsExport: (): Promise<string | null> => (T() ? commands.diagnosticsExport() : Promise.resolve(null)),
   settingsGet: (): Promise<AppSettings> => (T() ? commands.settingsGet() : mock.settingsGet()),

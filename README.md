@@ -721,6 +721,53 @@ NIGHTGRID_FORCE_DMABUF=1 nightgrid     # keep it on even with NVIDIA
 
 Setting `WEBKIT_DISABLE_DMABUF_RENDERER` yourself always wins. Settings → Diagnostics shows the current state.
 
+### Linux: desktop integration (tray start, links, command line)
+
+Startup and desktop plumbing, so it's built into the base app rather than a store component (D-210). Nightgrid still only manages *other* machines; nothing here touches the computer it runs on beyond its own autostart file.
+
+**Start in the tray.** `nightgrid --hidden` starts with no window: the tray icon, alerts, checks and tunnels run as if the window had been closed to the tray. With the tray icon off, it still starts hidden and the next launch shows it. **Settings → General → Start Nightgrid at login (in the tray)** writes `~/.config/autostart/dev.nightgrid.Nightgrid.desktop` (`Exec=nightgrid --hidden`) or removes it. If your system ships `/etc/xdg/autostart/dev.nightgrid.Nightgrid.desktop`, the switch shows its state and turns it off for you only with `Hidden=true` in your copy.
+
+**One running copy.** A second `nightgrid` (with or without arguments) hands its arguments to the running one over the session D-Bus and exits 0; without `--hidden` the running copy shows and focuses its window.
+
+**Links.** The `.deb`'s desktop entry (`dev.nightgrid.Nightgrid.desktop`, `Exec=nightgrid %u`) handles `nightgrid://`, `ssh://` and `sftp://`:
+
+```sh
+nightgrid nightgrid://host/server01/terminal   # also /files, /docker, /services; no suffix = its monitor
+nightgrid ssh://admin@server01:2222
+nightgrid 'sftp://admin@[2001:db8::5]/srv/media'
+```
+
+A host is matched by its saved name, then by address and port (the link's user name breaks ties). Nightgrid always shows what the link would open and waits for **Open**: a link never connects or runs anything by itself. With no match it offers a one-off terminal on this computer with `ssh …` / `sftp …` typed in (nothing runs until you press Enter, nothing is saved). Passwords in links are ignored. macOS and Windows register `nightgrid://` only.
+
+**Read-only command line** (for KRunner, widgets, scripts). These answer in well under a second, never open a window, start the app, take its single-instance lock or touch the network, and print no secrets, key paths or user names:
+
+```sh
+nightgrid hosts --json
+# [{"id":1,"name":"server01","address":"192.168.1.20","group":"Rack","tags":["prod"],"kind":"server"}]
+nightgrid status --json
+# {"hosts":[{"id":1,"name":"server01","state":"up","since":1796040000}],
+#  "alerts":{"active":1,"critical":0,"latest":[{"id":7,"host":"server01","title":"/ 91% full","severity":"warning","at":1796041000}]},
+#  "tunnels":[{"id":3,"label":"grafana","running":true}]}
+nightgrid tunnel start 3      # or stop; needs the running copy (exit 3 when none is running)
+```
+
+| Field | Meaning |
+|---|---|
+| `hosts[].id`, `name`, `address` | Saved host id, name and host name or IP (no user, no port) |
+| `hosts[].group`, `tags` | Group name (or `null`) and tags |
+| `hosts[].kind` | `server` or `client` (laptop, handheld, desktop) |
+| `status.hosts[].state` | `up`, `down` or `unknown` (asleep, away, waiting for a login, metrics off, or no copy running) |
+| `status.hosts[].since` | Unix seconds the host has been in that state, as this run of the app saw it; `null` when unknown |
+| `status.alerts.active`, `critical` | Active alerts (acknowledged and muted ones included) and how many are critical |
+| `status.alerts.latest[]` | Newest five: `id`, `host` (name or `null`), `title`, `severity` (`warning`/`critical`), `at` (unix seconds first seen) |
+| `status.tunnels[]` | Saved tunnels: `id`, `label`, `running` |
+
+`status` and `tunnel` reach the running copy through a Unix socket at `$XDG_RUNTIME_DIR/dev.nightgrid.Nightgrid.sock` (mode 0600, callers' user id checked; not a network listener). With no copy running, `status` prints the saved hosts and tunnels with every state `unknown` and exits 0. Without `$XDG_RUNTIME_DIR` (or on macOS and Windows) there's no socket and `status` always reads the store.
+
+**Notifications** carry the `desktop-entry` hint `dev.nightgrid.Nightgrid` and the app icon, so Plasma and GNOME group them under Nightgrid and let you set sounds and popups for it. Critical alerts use urgency `critical`. Clicking an alert notification opens that alert in the Alerts panel.
+
+**Packaging for a distribution.** Build from the `.deb` layout: `/usr/bin/nightgrid`, `/usr/share/applications/dev.nightgrid.Nightgrid.desktop`, icons as `/usr/share/icons/hicolor/*/apps/dev.nightgrid.Nightgrid.png` (and the bundler's `nightgrid.png`). The bundler also writes `Nightgrid.desktop`; in the `.deb` it's a hidden stub (`Hidden=true`) and a package can leave it out. Mark the install as yours so the built-in updater stays off: ship an empty `/usr/share/nightgrid/packaged` (or start it with `NIGHTGRID_PACKAGED=1`). Nightgrid then never checks, downloads or installs app updates, interface fixes or store component patches, and Settings → Updates says "Updates are handled by your system". Library content and developer notices keep working (they're signed content, not code). To start it for everyone at login, add `/etc/xdg/autostart/dev.nightgrid.Nightgrid.desktop` with `Exec=nightgrid --hidden`; users can still turn it off for themselves.
+
 ## Where things live
 
 | | macOS | Windows | Linux |

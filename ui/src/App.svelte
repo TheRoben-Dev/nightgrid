@@ -62,6 +62,8 @@
   import { releases } from "./lib/stores/releases.svelte";
   import { broadcasts } from "./lib/stores/broadcasts.svelte";
   import McpAskCard from "./lib/components/mcp/McpAskCard.svelte";
+  import LinkDialog from "./lib/components/links/LinkDialog.svelte";
+  import { links } from "./lib/stores/links.svelte";
   import { mcp } from "./lib/stores/mcp.svelte";
   import { authNotices } from "./lib/stores/authNotices.svelte";
   import TourOffer from "./lib/components/helper/TourOffer.svelte";
@@ -110,6 +112,8 @@
       void uiPatch.start();
       void broadcasts.start();
       mcp.start();
+      // Links that started or reached the app (D-210), once hosts can be shown.
+      links.start();
     });
     // Tray menu: quick connect and "open alerts".
     const unlisten: Promise<() => void>[] = [];
@@ -124,6 +128,13 @@
         }),
       );
       unlisten.push(listen("tray://alerts", () => (alerts.open = true)));
+      // A clicked alert notification (Linux, D-210).
+      unlisten.push(
+        listen<{ alertId: number | null }>("desktop://open-alert", (e) => {
+          alerts.focus = e.payload.alertId;
+          alerts.open = true;
+        }),
+      );
     }
     api
       .appInfo()
@@ -361,6 +372,7 @@
 <HostEditor />
 <SshImportDialog />
 <PairAskDialog />
+<LinkDialog />
 <HostMonitor />
 <UpdateDialog />
 <Transmission />

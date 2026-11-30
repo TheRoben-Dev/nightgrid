@@ -17,6 +17,11 @@ export const commands = {
 	diagnosticsExport: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("diagnostics_export", undefined, options),
 	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<AppSettings_Serialize>("settings_get", undefined, options),
 	settingsSet: (settings: AppSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AppSettings_Serialize>("settings_set", { settings }, options),
+	/**  The links waiting for a decision (each is handed out once). */
+	desktopLinksTake: (options?: InvokeOptions) => __TAURI_INVOKE<LinkRequest_Serialize[]>("desktop_links_take", undefined, options),
+	autostartGet: (options?: InvokeOptions) => __TAURI_INVOKE<AutostartInfo_Serialize>("autostart_get", undefined, options),
+	/**  Turns "Start Nightgrid at login (in the tray)" on or off for this user. */
+	autostartSet: (on: boolean, options?: InvokeOptions) => __TAURI_INVOKE<AutostartInfo_Serialize>("autostart_set", { on }, options),
 	hostsList: (options?: InvokeOptions) => __TAURI_INVOKE<Host_Serialize[]>("hosts_list", undefined, options),
 	/**
 	 *  What works on Windows hosts and why the rest doesn't (one table for the
@@ -1708,6 +1713,8 @@ export type AppInfo_Deserialize = {
 	dmabufDisabled: boolean,
 	/**  Whether an SSH agent socket/pipe is configured for this process. */
 	agentHint?: string | null,
+	/**  The system's package manager owns this install: no self-updates (D-210). */
+	packaged: boolean,
 };
 
 export type AppInfo_Serialize = {
@@ -1722,6 +1729,8 @@ export type AppInfo_Serialize = {
 	dmabufDisabled: boolean,
 	/**  Whether an SSH agent socket/pipe is configured for this process. */
 	agentHint: string | null,
+	/**  The system's package manager owns this install: no self-updates (D-210). */
+	packaged: boolean,
 };
 
 export type AppRow = AppRow_Serialize | AppRow_Deserialize;
@@ -2208,6 +2217,33 @@ code?: number | null; error?: string | null; needs?: HostNeeds | null; ms: numbe
 export type AutomationEvent_Serialize = { kind: "hostStart"; hostId: number } | { kind: "stepStart"; hostId: number; step: number; label: string } | { kind: "lines"; hostId: number; lines: OutLine[] } | { kind: "stepEnd"; hostId: number; step: number; code: number | null; error: string | null; ms: number } | { kind: "hostEnd"; hostId: number; ok: boolean; 
 /**  Exit code of the last command step that ran. */
 code: number | null; error: string | null; needs: HostNeeds | null; ms: number; stopped: boolean } | { kind: "done"; stopped: boolean };
+
+/**  Start at login, as the Settings switch shows it. */
+export type AutostartInfo = AutostartInfo_Serialize | AutostartInfo_Deserialize;
+
+/**  Start at login, as the Settings switch shows it. */
+export type AutostartInfo_Deserialize = {
+	/**  Linux only (XDG autostart). */
+	supported: boolean,
+	/**  Nightgrid starts at login for this user. */
+	enabled: boolean,
+	/**  A system-wide entry exists (the switch then overrides it per user). */
+	system: boolean,
+	/**  The per-user file the switch writes. */
+	path?: string | null,
+};
+
+/**  Start at login, as the Settings switch shows it. */
+export type AutostartInfo_Serialize = {
+	/**  Linux only (XDG autostart). */
+	supported: boolean,
+	/**  Nightgrid starts at login for this user. */
+	enabled: boolean,
+	/**  A system-wide entry exists (the switch then overrides it per user). */
+	system: boolean,
+	/**  The per-user file the switch writes. */
+	path: string | null,
+};
 
 export type Backend = "ufw" | "firewalld" | "nftables" | "iptables" | 
 /**  Windows Defender Firewall (Windows hosts). */
@@ -3421,6 +3457,47 @@ export type DeployInput_Serialize = {
 	env: string | null,
 	/**  Replace an existing compose.yaml / .env there (confirmed in the UI). */
 	overwrite: boolean,
+};
+
+export type DesktopLink = DesktopLink_Serialize | DesktopLink_Deserialize;
+
+export type DesktopLinkScheme = "nightgrid" | "ssh" | "sftp";
+
+export type DesktopLinkTarget = DesktopLinkTarget_Serialize | DesktopLinkTarget_Deserialize;
+
+export type DesktopLinkTarget_Deserialize = 
+/**  `nightgrid://host/<name-or-id>`. */
+{ kind: "saved"; name: string } | 
+/**  `ssh://` and `sftp://`. */
+{ kind: "address"; user?: string | null; host: string; port?: number | null };
+
+export type DesktopLinkTarget_Serialize = 
+/**  `nightgrid://host/<name-or-id>`. */
+{ kind: "saved"; name: string } | 
+/**  `ssh://` and `sftp://`. */
+{ kind: "address"; user: string | null; host: string; port: number | null };
+
+/**  The view a link opens on its host. */
+export type DesktopLinkView = 
+/**  The host's monitor (nothing connects that isn't already polling). */
+"overview" | "terminal" | "files" | "docker" | 
+/**  The host's system services (System → Units). */
+"services";
+
+export type DesktopLink_Deserialize = {
+	scheme: DesktopLinkScheme,
+	target: DesktopLinkTarget_Deserialize,
+	view: DesktopLinkView,
+	/**  `sftp://` only: the folder or file to show (decoded). */
+	path?: string | null,
+};
+
+export type DesktopLink_Serialize = {
+	scheme: DesktopLinkScheme,
+	target: DesktopLinkTarget_Serialize,
+	view: DesktopLinkView,
+	/**  `sftp://` only: the folder or file to show (decoded). */
+	path: string | null,
 };
 
 export type Device = Device_Serialize | Device_Deserialize;
@@ -6141,6 +6218,49 @@ export type LayoutEntry_Serialize = {
 export type Level = "info" | 
 /**  Something went back to normal. */
 "ok" | "warn" | "critical";
+
+/**  A link waiting for the person to decide in the window. */
+export type LinkRequest = LinkRequest_Serialize | LinkRequest_Deserialize;
+
+/**  A link waiting for the person to decide in the window. */
+export type LinkRequest_Deserialize = {
+	id: number,
+	/**  The link as given (shown to the person). */
+	raw: string,
+	/**  `None` when the link couldn't be read (`error` says why). */
+	link?: DesktopLink_Deserialize | null,
+	error?: string | null,
+	/**  The saved host it matched. */
+	hostId?: number | null,
+	hostName?: string | null,
+	/**  `user@address:port` of the matched host, to show where it goes. */
+	hostTarget?: string | null,
+	/**
+	 *  No saved host matched: the command a one-off terminal would type
+	 *  (never run without the person pressing Enter).
+	 */
+	oneoff?: string | null,
+};
+
+/**  A link waiting for the person to decide in the window. */
+export type LinkRequest_Serialize = {
+	id: number,
+	/**  The link as given (shown to the person). */
+	raw: string,
+	/**  `None` when the link couldn't be read (`error` says why). */
+	link: DesktopLink_Serialize | null,
+	error: string | null,
+	/**  The saved host it matched. */
+	hostId: number | null,
+	hostName: string | null,
+	/**  `user@address:port` of the matched host, to show where it goes. */
+	hostTarget: string | null,
+	/**
+	 *  No saved host matched: the command a one-off terminal would type
+	 *  (never run without the person pressing Enter).
+	 */
+	oneoff: string | null,
+};
 
 export type LinkView = LinkView_Serialize | LinkView_Deserialize;
 
@@ -11784,13 +11904,17 @@ export type UpdateStatus = UpdateStatus_Serialize | UpdateStatus_Deserialize;
 
 export type UpdateStatus_Deserialize = 
 /**  This build has no update key (dev builds, or before signing was set up). */
-({ kind: "notConfigured" }) & { current?: never } | { kind: "upToDate"; current: string } | {
+({ kind: "notConfigured" }) & { current?: never } | 
+/**  The system's package manager updates this install (D-210). */
+({ kind: "packaged" }) & { current?: never } | { kind: "upToDate"; current: string } | {
 	kind: "available",
 } & UpdateInfo_Deserialize;
 
 export type UpdateStatus_Serialize = 
 /**  This build has no update key (dev builds, or before signing was set up). */
-({ kind: "notConfigured" }) & { current?: never } | { kind: "upToDate"; current: string } | {
+({ kind: "notConfigured" }) & { current?: never } | 
+/**  The system's package manager updates this install (D-210). */
+({ kind: "packaged" }) & { current?: never } | { kind: "upToDate"; current: string } | {
 	kind: "available",
 } & UpdateInfo_Serialize;
 

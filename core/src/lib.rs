@@ -21,6 +21,7 @@ pub mod components;
 pub mod confdiff;
 pub mod dashboard;
 pub mod depgraph;
+pub mod desktop;
 pub mod device_labels;
 pub mod diagnostics;
 pub mod diskforecast;

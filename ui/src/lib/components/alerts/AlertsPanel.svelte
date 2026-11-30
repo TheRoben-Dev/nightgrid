@@ -126,6 +126,16 @@
   const hushedCount = $derived(alerts.active.length - loudActive.length);
   let openFold = $state<number | null>(null);
 
+  // A clicked notification (D-210): unfold the alert's group if it's folded
+  // under a cause, then scroll to it and mark it.
+  $effect(() => {
+    const id = alerts.focus;
+    if (id == null || !alerts.open) return;
+    const g = groups.find((x) => x.alert.id === id || x.folded.some((f) => f.id === id));
+    if (g && g.alert.id !== id) openFold = g.alert.id;
+    queueMicrotask(() => document.querySelector(`[data-alert-id="${g?.alert.id ?? id}"]`)?.scrollIntoView({ block: "center" }));
+  });
+
   // Acknowledge and mute (D-198).
   let menu = $state<{ id: number; what: "ack" | "mute" } | null>(null);
   let scope = $state<MuteScope["type"]>("alert");
@@ -165,7 +175,7 @@
   const SCOPES: MuteScope["type"][] = ["alert", "kindOnHost", "host", "kind"];
 </script>
 
-<Modal open={alerts.open} title="ALERTS" width={680} onclose={() => (alerts.open = false)}>
+<Modal open={alerts.open} title="ALERTS" width={680} onclose={() => ((alerts.open = false), (alerts.focus = null))}>
   <div class="head">
     <span class="count {alerts.tone}">{loudActive.length ? `${groups.length} ACTIVE` : "ALL CLEAR"}</span>
     {#if loudActive.length > groups.length}<span class="muted">+{loudActive.length - groups.length} folded under their cause</span>{/if}
@@ -178,7 +188,7 @@
     <ul class="list" aria-label="Active alerts">
       {#each groups as { alert: a, folded } (a.key)}
         {@const rb = runbooks(a)}
-        <li class="row {a.severity}">
+        <li class="row {a.severity}" class:focus={alerts.focus === a.id || folded.some((f) => f.id === alerts.focus)} data-alert-id={a.id}>
           <span class="bar" aria-hidden="true"></span>
           <div class="txt">
             <span class="kind"><span use:scramble={KIND_LABEL[a.kind]}></span> · {a.title}</span>
@@ -411,6 +421,10 @@
   }
   .num {
     width: 64px;
+  }
+  .row.focus {
+    outline: 1px solid var(--cyan);
+    outline-offset: -1px;
   }
   .row.hushed {
     background: transparent;

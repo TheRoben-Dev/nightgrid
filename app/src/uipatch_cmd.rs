@@ -105,7 +105,7 @@ impl UiPatches {
             last: Mutex::new((None, None)),
         };
         // Dev builds load the UI from Vite; a build without a key can't verify.
-        if cfg!(debug_assertions) || !crate::update_cmd::configured() {
+        if cfg!(debug_assertions) || !crate::update_cmd::self_update() {
             return me;
         }
         let Some(dir) = data_dir else { return me };
@@ -272,7 +272,7 @@ fn status(state: &AppState, patches: &UiPatches, updated: bool) -> UiPatchStatus
         checked_at,
         error,
         updated,
-        not_configured: !crate::update_cmd::configured(),
+        not_configured: !crate::update_cmd::self_update(),
     }
 }
 
@@ -336,7 +336,7 @@ pub async fn ui_patch_check(
     state: State<'_, AppState>,
     patches: State<'_, Arc<UiPatches>>,
 ) -> CmdResult<UiPatchStatus> {
-    if !crate::update_cmd::configured() {
+    if !crate::update_cmd::self_update() {
         return Ok(status(&state, &patches, false));
     }
     let Ok(_guard) = patches.busy.try_lock() else {

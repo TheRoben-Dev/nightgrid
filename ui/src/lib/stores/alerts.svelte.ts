@@ -183,6 +183,8 @@ export function tone(s: AlertsSnapshot | null): Tone {
 class AlertsStore {
   snap = $state<AlertsSnapshot | null>(null);
   open = $state(false);
+  /** Alert to scroll to and mark when the panel opens (a notification click, D-210). */
+  focus = $state<number | null>(null);
   private started = false;
 
   get active(): Alert[] {

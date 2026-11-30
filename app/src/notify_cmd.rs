@@ -4,6 +4,7 @@
 //! native notifications and folding, and hand their notices over with
 //! [`from_alerts`].
 
+use crate::desktop_notify::{Click, Urgency};
 use nightgrid_core::alerts::{self, Alert, Severity};
 use nightgrid_core::notify::{self, NewNotice, Notice, NoticeLevel, NoticeSource};
 use nightgrid_core::secrets::{Secret, SecretKind, SecretRef, SecretStore as _};
@@ -12,7 +13,6 @@ use nightgrid_core::settings::AppSettings;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Emitter as _, Manager as _, State};
-use tauri_plugin_notification::NotificationExt;
 
 use crate::commands::{CmdResult, CommandError};
 use crate::state::AppState;
@@ -49,10 +49,9 @@ fn ntfy_target(app: &AppHandle) -> Option<(String, Option<String>)> {
     Some((url, keychain_get(app, &ntfy_token_ref())))
 }
 
-fn native(app: &AppHandle, title: &str, body: &str) {
-    if let Err(e) = app.notification().builder().title(title).body(body).show() {
-        tracing::warn!("notification failed: {e}");
-    }
+fn native(app: &AppHandle, title: &str, body: &str, level: NoticeLevel) {
+    let urgency = if level == NoticeLevel::Critical { Urgency::Critical } else { Urgency::Normal };
+    crate::desktop_notify::show(app, title, body, urgency, Click::Nothing);
 }
 
 fn store_and_emit(app: &AppHandle, n: &NewNotice, at: i64) -> Option<Notice> {
@@ -94,7 +93,7 @@ pub fn send(app: &AppHandle, n: NewNotice) {
         return;
     }
     if cfg.notify.to_native(n.source, n.level) {
-        native(app, &format!("NIGHTGRID · {}", n.title), &n.body);
+        native(app, &format!("NIGHTGRID · {}", n.title), &n.body, n.level);
     }
     if cfg.notify.to_ntfy(n.source, n.level) {
         post_ntfy(app, vec![n]);
@@ -282,10 +281,8 @@ pub async fn notify_test(app: AppHandle) -> CmdResult<NotifyTest> {
             .view("settings");
     store_and_emit(&app, &n, now_unix());
     let native = (cfg.notify.native || cfg.alerts.native).then(|| {
-        match app.notification().builder().title("NIGHTGRID · TEST").body(&n.body).show() {
-            Ok(()) => "sent".to_owned(),
-            Err(e) => format!("failed: {e}"),
-        }
+        native(&app, "NIGHTGRID · TEST", &n.body, NoticeLevel::Info);
+        "sent".to_owned()
     });
     let ntfy = if !cfg.notify.ntfy {
         None

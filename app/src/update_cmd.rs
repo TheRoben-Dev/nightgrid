@@ -20,6 +20,14 @@ pub fn configured() -> bool {
     !PUBKEY.trim().is_empty()
 }
 
+/// Whether this install updates itself: it has the key and the system's
+/// package manager doesn't own it (D-210: `/usr/share/nightgrid/packaged`
+/// or `NIGHTGRID_PACKAGED=1`). A packaged install never checks, downloads
+/// or installs app updates or interface patches.
+pub fn self_update() -> bool {
+    configured() && !nightgrid_core::desktop::packaged()
+}
+
 /// The update found by the last check, kept for `update_install`.
 #[derive(Default)]
 pub struct PendingUpdate(Mutex<Option<Update>>);
@@ -40,6 +48,8 @@ pub struct UpdateInfo {
 pub enum UpdateStatus {
     /// This build has no update key (dev builds, or before signing was set up).
     NotConfigured,
+    /// The system's package manager updates this install (D-210).
+    Packaged,
     UpToDate {
         current: String,
     },
@@ -62,6 +72,9 @@ fn current() -> String {
 #[tauri::command]
 #[specta::specta]
 pub async fn update_check(app: AppHandle, pending: State<'_, PendingUpdate>) -> Result<UpdateStatus, String> {
+    if nightgrid_core::desktop::packaged() {
+        return Ok(UpdateStatus::Packaged);
+    }
     if !configured() {
         return Ok(UpdateStatus::NotConfigured);
     }
@@ -91,6 +104,9 @@ pub async fn update_check(app: AppHandle, pending: State<'_, PendingUpdate>) -> 
 #[tauri::command]
 #[specta::specta]
 pub async fn update_install(app: AppHandle, on_progress: Channel<UpdateProgress>) -> Result<(), String> {
+    if nightgrid_core::desktop::packaged() {
+        return Err("Updates are handled by your system's package manager.".into());
+    }
     let update = app
         .state::<PendingUpdate>()
         .0

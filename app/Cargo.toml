@@ -37,10 +37,19 @@ tauri-plugin-opener = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-dialog = "2"
+# One running copy: a second launch hands its arguments over (D-210).
+tauri-plugin-single-instance = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 time = { version = "0.3", features = ["formatting"] }
 zeroize = "1.9.1"
 dirs = "7"
+
+# Linux desktop integration (D-210): notifications with the desktop-entry hint
+# and click handling (same notify-rust the notification plugin uses), and
+# peer checks on the control socket.
+[target.'cfg(target_os = "linux")'.dependencies]
+notify-rust = "4.18"
+libc = "0.2"
 
 # Mouse side buttons on macOS (D-186): same versions Tauri already pulls in.
 [target.'cfg(target_os = "macos")'.dependencies]

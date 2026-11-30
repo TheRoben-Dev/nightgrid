@@ -48,6 +48,8 @@ pub struct AppInfo {
     pub dmabuf_disabled: bool,
     /// Whether an SSH agent socket/pipe is configured for this process.
     pub agent_hint: Option<String>,
+    /// The system's package manager owns this install: no self-updates (D-210).
+    pub packaged: bool,
 }
 
 #[tauri::command]
@@ -73,6 +75,7 @@ pub fn app_info(state: State<'_, AppState>) -> CmdResult<AppInfo> {
         keychain,
         dmabuf_disabled: std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some(),
         agent_hint,
+        packaged: nightgrid_core::desktop::packaged(),
     })
 }
 

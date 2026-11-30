@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Nightgrid
+GenericName=Homelab command center
+Comment=Manage the machines in your homelab over SSH
+Exec=nightgrid %u
+TryExec=nightgrid
+Icon=dev.nightgrid.Nightgrid
+Terminal=false
+Categories=Network;RemoteAccess;
+Keywords=ssh;sftp;homelab;server;docker;terminal;monitoring;
+MimeType=x-scheme-handler/nightgrid;x-scheme-handler/ssh;x-scheme-handler/sftp;
+StartupNotify=true
+StartupWMClass=nightgrid
+SingleMainWindow=true
+Actions=tray;
+
+[Desktop Action tray]
+Name=Start in the tray
+Exec=nightgrid --hidden

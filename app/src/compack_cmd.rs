@@ -90,7 +90,7 @@ fn served(p: &Pack) -> Result<Served, String> {
 }
 
 fn enabled() -> bool {
-    !cfg!(debug_assertions) && crate::update_cmd::configured()
+    !cfg!(debug_assertions) && crate::update_cmd::self_update()
 }
 
 impl ComponentPacks {

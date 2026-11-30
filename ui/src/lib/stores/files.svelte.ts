@@ -273,11 +273,11 @@ class FilesStore {
   }
 
   /** Opens a host in the right pane (from the palette / host list). */
-  async browseHost(hostId: number) {
+  async browseHost(hostId: number, path = "~") {
     this.tab = "browser";
     this.start();
     this.active = 1;
-    await this.panes[1].open({ kind: "host", id: hostId });
+    await this.panes[1].open({ kind: "host", id: hostId }, path);
   }
 
   /** Copies `entries` from pane `from` into the other pane's directory (or `dstDir`). */
