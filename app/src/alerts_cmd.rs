@@ -27,10 +27,10 @@ use serde::Serialize;
 use specta::Type;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
-use tauri_plugin_notification::NotificationExt;
 use tokio::sync::Notify;
 
 use crate::commands::{CmdResult, CommandError};
+use crate::desktop_notify::{Click, Urgency};
 use crate::metrics_cmd::PollState;
 use crate::state::AppState;
 
@@ -329,6 +329,7 @@ pub fn start(app: &AppHandle) {
                 last_quiet = Some(quiet);
             }
             crate::tray::refresh(&app);
+            crate::control::tick(&app, now);
             tokio::select! {
                 _ = tokio::time::sleep(TICK) => {}
                 _ = hub.wake.notified() => {}
@@ -970,13 +971,21 @@ fn deliver(
         if fired.len() > NOTIFY_BATCH {
             let crit = fired.iter().filter(|a| a.severity == Severity::Critical).count();
             let body = fired.iter().take(4).map(alerts::headline).collect::<Vec<_>>().join("\n");
-            notify(app, &format!("NIGHTGRID · {} new alerts ({crit} critical)", fired.len()), &body);
+            notify(
+                app,
+                &format!("NIGHTGRID · {} new alerts ({crit} critical)", fired.len()),
+                &body,
+                urgency(crit > 0),
+                Click::Alerts,
+            );
         } else {
             for a in &fired {
                 notify(
                     app,
                     &format!("NIGHTGRID · {}", a.kind.label()),
                     &format!("{}: {}{}", a.title, a.detail, explains(a)),
+                    urgency(a.severity == Severity::Critical),
+                    Click::Alert(a.id),
                 );
             }
         }
@@ -1048,22 +1057,39 @@ pub(crate) fn import_from_node(app: &AppHandle, host_name: &str, list: Vec<Alert
     if away {
         let n = fired.len();
         let body = fired.iter().take(4).map(alerts::headline).collect::<Vec<_>>().join("\n");
+        let crit = fired.iter().any(|a| a.severity == Severity::Critical);
         notify(
             app,
             &format!("NIGHTGRID · {n} alert{} while you were away on {host_name}", if n == 1 { "" } else { "s" }),
             &body,
+            urgency(crit),
+            Click::Alerts,
         );
     } else {
         for a in &fired {
-            notify(app, &format!("NIGHTGRID · {}", a.kind.label()), &format!("{}: {}", a.title, a.detail));
+            notify(
+                app,
+                &format!("NIGHTGRID · {}", a.kind.label()),
+                &format!("{}: {}", a.title, a.detail),
+                urgency(a.severity == Severity::Critical),
+                Click::Alert(a.id),
+            );
         }
     }
 }
 
-fn notify(app: &AppHandle, title: &str, body: &str) {
-    if let Err(e) = app.notification().builder().title(title).body(body).show() {
-        tracing::warn!("notification failed: {e}");
+fn urgency(critical: bool) -> Urgency {
+    if critical {
+        Urgency::Critical
+    } else {
+        Urgency::Normal
     }
+}
+
+/// A desktop notification for alerts: critical ones are urgent, and a click
+/// opens the alert (Linux, D-210).
+fn notify(app: &AppHandle, title: &str, body: &str, urgency: Urgency, click: Click) {
+    crate::desktop_notify::show(app, title, body, urgency, click);
 }
 
 /// Registers the UI channel and sends the current snapshot.
@@ -1361,10 +1387,8 @@ pub struct TestResult {
 pub async fn alerts_test(app: AppHandle) -> CmdResult<TestResult> {
     let cfg = settings(&app);
     let native = cfg.alerts.native.then(|| {
-        match app.notification().builder().title("NIGHTGRID · TEST").body("Alerts reach this desktop.").show() {
-            Ok(()) => "sent".to_owned(),
-            Err(e) => format!("failed: {e}"),
-        }
+        notify(&app, "NIGHTGRID · TEST", "Alerts reach this desktop.", Urgency::Normal, Click::Alerts);
+        "sent".to_owned()
     });
     let webhook = if cfg.alerts.webhook == "none" {
         None

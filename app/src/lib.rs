@@ -11,11 +11,14 @@ mod broadcast_cmd;
 mod capacity_cmd;
 mod catalog_cmd;
 mod chores;
+mod cli;
 mod cmdwidget_cmd;
 mod commands;
 mod compack_cmd;
 mod confdiff_cmd;
+mod control;
 mod desktop_cmd;
+mod desktop_notify;
 mod docker_cmd;
 mod drift_cmd;
 mod drills_cmd;
@@ -33,6 +36,7 @@ mod jobs_cmd;
 mod journal_cmd;
 mod kbpack_cmd;
 mod keys_cmd;
+mod launch;
 mod logging;
 mod logsearch_cmd;
 mod mcp_cmd;
@@ -69,6 +73,7 @@ mod ups_cmd;
 mod uptime_cmd;
 mod webui_cmd;
 
+pub use nightgrid_core::desktop::{parse_args, Invocation};
 use tauri::Manager;
 use tauri_specta::{collect_commands, Builder};
 
@@ -87,6 +92,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         commands::diagnostics_export,
         commands::settings_get,
         commands::settings_set,
+        launch::desktop_links_take,
+        launch::autostart_get,
+        launch::autostart_set,
         hosts_cmd::hosts_list,
         hosts_cmd::platform_windows_support,
         hosts_cmd::host_create,
@@ -561,7 +569,16 @@ pub fn mcp_stdio() -> i32 {
     mcp_cmd::stdio_bridge()
 }
 
-pub fn run() {
+/// The command-line verbs (`hosts`, `status`, `tunnel`, `--help`): runs
+/// one and returns its exit code, or `None` when the app should start.
+pub fn run_cli(invocation: &Invocation) -> Option<i32> {
+    cli::run(invocation)
+}
+
+pub fn run(invocation: Invocation) {
+    if let Invocation::Gui { hidden, links } = invocation {
+        launch::set_start(hidden, links);
+    }
     platform::apply_webview_workarounds();
 
     let builder = specta_builder();
@@ -577,7 +594,14 @@ pub fn run() {
     context.set_assets(Box::new(uipatch_cmd::UiAssets::new(bundled, patches.clone(), component_packs.clone())));
     let patches_setup = patches.clone();
 
-    tauri::Builder::default()
+    let builder_app = tauri::Builder::default();
+    // One running copy (D-210): a second launch hands its arguments over
+    // and exits. macOS already keeps one copy and sends links as events.
+    #[cfg(any(target_os = "linux", windows))]
+    let builder_app = builder_app.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+        launch::second_launch(app, argv);
+    }));
+    builder_app
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
@@ -636,6 +660,9 @@ pub fn run() {
             tailnet_cmd::start_if_enabled(app.handle());
             sync_cmd::apply(app.handle());
             mousenav::install(app.handle());
+            control::start(app.handle());
+            // Last: show the window (unless --hidden) and queue start-up links.
+            launch::apply_start(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -659,10 +686,16 @@ pub fn run() {
             if let tauri::RunEvent::Reopen { .. } = event {
                 tray::show_main(app);
             }
+            // macOS: nightgrid:// links arrive as "open URLs" (D-210).
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &event {
+                launch::opened_urls(app, urls.iter().map(|u| u.to_string()).collect());
+            }
             // Quit (menu, tray, Cmd+Q): free the helper's model first, or
             // llama.cpp's Metal teardown aborts during exit.
             if let tauri::RunEvent::Exit = event {
                 helper_cmd::shutdown(app);
+                control::stop();
             }
             let _ = (app, event);
         });

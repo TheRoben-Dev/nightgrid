@@ -24,7 +24,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use specta::Type;
 use tauri::{AppHandle, Emitter, Manager};
-use tauri_plugin_notification::NotificationExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{oneshot, Semaphore};
@@ -521,12 +520,13 @@ async fn ask(app: &AppHandle, client: &str, tool: &str, summary: String) -> Resu
     let _ = app.emit(EVENT_ASK, a);
     let focused = app.get_webview_window("main").and_then(|w| w.is_focused().ok()).unwrap_or(false);
     if !focused {
-        let _ = app
-            .notification()
-            .builder()
-            .title("NIGHTGRID · approve a change?")
-            .body(format!("{client}: {summary}"))
-            .show();
+        crate::desktop_notify::show(
+            app,
+            "NIGHTGRID · approve a change?",
+            &format!("{client}: {summary}"),
+            crate::desktop_notify::Urgency::Normal,
+            crate::desktop_notify::Click::Nothing,
+        );
     }
     let answer = tokio::time::timeout(Duration::from_secs(ASK_SECS), rx).await;
     srv.asks.lock().expect("poisoned").remove(&id);
@@ -620,7 +620,7 @@ pub fn mcp_answer(id: u32, allow: bool) -> CmdResult<()> {
 // ---- the stdio bridge (`nightgrid --mcp`) ----
 
 /// The app's data folder without Tauri (same rule Tauri uses).
-fn data_dir_guess() -> Option<PathBuf> {
+pub(crate) fn data_dir_guess() -> Option<PathBuf> {
     let id = "dev.nightgrid.Nightgrid";
     dirs::data_dir().map(|d| d.join(id))
 }

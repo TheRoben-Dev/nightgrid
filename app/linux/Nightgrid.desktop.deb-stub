@@ -1,0 +1,10 @@
+# The Tauri bundler always writes <productName>.desktop. In the .deb the
+# entry is dev.nightgrid.Nightgrid.desktop (it matches the app id that
+# notifications and autostart use), so this one is switched off. A
+# distribution package can leave this file out.
+[Desktop Entry]
+Type=Application
+Name=Nightgrid
+Exec=nightgrid %u
+NoDisplay=true
+Hidden=true

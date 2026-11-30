@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api, errorText, inTauri, type AppInfo } from "../api";
+  import { api, errorText, inTauri, type AppInfo, type AutostartInfo } from "../api";
   import AlertSettings from "../components/alerts/AlertSettings.svelte";
   import AlertDeps from "../components/alerts/AlertDeps.svelte";
   import BackupPanel from "../components/backup/BackupPanel.svelte";
@@ -46,6 +46,23 @@
   $effect(() => {
     if (ui.settingsTab === "terminal") void terms.loadLocalShells();
   });
+
+  // Linux: start at login in the tray (D-210), an XDG autostart entry.
+  let autostart = $state<AutostartInfo | null>(null);
+  let autostartError = $state<string | null>(null);
+  $effect(() => {
+    if (info?.os === "linux" && ui.settingsTab === "general" && !autostart) {
+      void api.autostartGet().then((a) => (autostart = a)).catch(() => {});
+    }
+  });
+  async function setAutostart(on: boolean) {
+    autostartError = null;
+    try {
+      autostart = await api.autostartSet(on);
+    } catch (e) {
+      autostartError = errorText(e);
+    }
+  }
 
   let diagBusy = $state(false);
   let diagNote = $state<string | null>(null);
@@ -119,10 +136,28 @@
         disabled={!settings.value.trayEnabled}
         onchange={(v) => settings.update({ closeToTray: v })}
       />
+      {#if autostart?.supported}
+        <Toggle
+          label="Start Nightgrid at login (in the tray)"
+          hint={autostart.system
+            ? "Your system starts Nightgrid for every user; turning this off stops it for you only (an override in ~/.config/autostart)."
+            : "Adds Nightgrid to your desktop's autostart (~/.config/autostart). It starts without a window: alerts, tunnels and checks run, and the tray icon opens it."}
+          checked={autostart.enabled}
+          onchange={(v) => void setAutostart(v)}
+        />
+      {/if}
     </div>
+    {#if autostartError}<p class="error" role="alert" use:scramble={autostartError}></p>{/if}
   </Panel>
 
   <Panel title="UPDATES" guide="settings-updates">
+    {#if info?.packaged}
+    <div class="update-row">
+      <span class="muted">Installed</span>
+      <span class="data">v{info.version}{#if releases.running?.codename}<span class="codename" title="This release's codename">{releases.running.codename}</span>{/if}</span>
+    </div>
+    <p class="muted note" role="status">Updates are handled by your system. Nightgrid doesn't check for, download or install new versions or interface fixes itself; your package manager brings them.</p>
+    {:else}
     <div class="update-row">
       <span class="muted">Installed</span>
       <span class="data">v{info?.version ?? "…"}{#if releases.running?.codename}<span class="codename" title="This release's codename">{releases.running.codename}</span>{/if}</span>
@@ -145,18 +180,23 @@
         checked={settings.value.updateCheck}
         onchange={(v) => settings.update({ updateCheck: v })}
       />
+    </div>
+    {/if}
+    <div class="toggles">
       <Toggle
         label="Library content updates"
         hint="New and corrected Library articles between app releases: a small signed download from the same GitHub Releases, checked after start-up and every 6 hours. The Library always works offline from its built-in copy."
         checked={settings.value.kbUpdates}
         onchange={(v) => settings.update({ kbUpdates: v })}
       />
+      {#if !info?.packaged}
       <Toggle
         label="Interface fixes between releases"
         hint="Fixes to the interface only, for this exact version: a small download signed with the release key, checked after start-up and every 6 hours, applied on the next start. Off also stops a downloaded one from being used. If one ever fails to start, Nightgrid goes back to its built-in interface by itself."
         checked={settings.value.uiPatches}
         onchange={(v) => settings.update({ uiPatches: v })}
       />
+      {/if}
       <Toggle
         label="Transmissions from the developer"
         hint="Short notices when something needs fixing on your end (a provider changed, a setting needs a nudge, a known issue with a workaround). Signed with the release key and checked after start-up and every 3 hours; nothing about you is sent."
@@ -172,6 +212,7 @@
       {#if kbContent.status?.installed}<button type="button" class="btn ghost tiny" title="Delete the downloaded content and use the copy built into this version" onclick={() => void kbContent.useBundled()}>Use built-in copy</button>{/if}
     </div>
     {#if kbContent.error}<p class="error" role="alert" use:scramble={kbContent.error}></p>{/if}
+    {#if !info?.packaged}
     <div class="kbrow" data-guide="settings-ui-patch">
       <span class="muted small">
         Interface {#if uiPatch.status?.running}fix from {patchLabel(uiPatch.status.running.built)} ({uiPatch.status.running.commit}){:else}built in{/if}{#if uiPatch.status?.waiting} · fix from {patchLabel(uiPatch.status.waiting.built)} applies on restart{/if}{#if uiPatch.status?.checkedAt} · checked {new Date(uiPatch.status.checkedAt).toLocaleTimeString()}{/if}
@@ -182,6 +223,7 @@
     </div>
     {#if uiPatch.status?.skipped}<p class="muted small">Downloaded fix not in use: {uiPatch.status.skipped}</p>{/if}
     {#if uiPatch.error}<p class="error" role="alert" use:scramble={uiPatch.error}></p>{/if}
+    {/if}
     <div class="kbrow" data-guide="settings-transmissions">
       <span class="muted small">
         Transmissions · {broadcasts.all.length ? `${broadcasts.all.length} current, ${broadcasts.queue.length} unread` : "none current"}{#if broadcasts.status?.checkedAt} · checked {new Date(broadcasts.status.checkedAt).toLocaleTimeString()}{/if}

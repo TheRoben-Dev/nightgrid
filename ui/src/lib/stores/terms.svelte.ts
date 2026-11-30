@@ -159,6 +159,20 @@ class TermsStore {
     }
     if (hostId === null) this.openLocal();
     else this.openHost(hostId);
+    return this.pasteWhenReady(text);
+  }
+
+  /**
+   * A new tab with a shell on this computer and `text` typed at its prompt
+   * (a link to an unknown host, D-210). Nothing runs until Enter.
+   */
+  typeInNewLocal(text: string): string {
+    this.openLocal();
+    return this.pasteWhenReady(text);
+  }
+
+  /** Types `text` into the newest session once it has connected. */
+  private pasteWhenReady(text: string): string {
     const fresh = this.currentSession;
     if (!fresh) return "";
     const started = Date.now();

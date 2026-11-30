@@ -99,6 +99,17 @@ impl Store {
         Self::init(conn)
     }
 
+    /// Opens an existing database for reading only: never creates the file,
+    /// runs no migrations and writes nothing (the command line, D-210).
+    pub fn open_read_only(path: &Path) -> Result<Self> {
+        let conn = Connection::open_with_flags(
+            path,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )?;
+        conn.busy_timeout(std::time::Duration::from_millis(500))?;
+        Ok(Self { conn })
+    }
+
     /// In-memory database, for tests.
     pub fn open_in_memory() -> Result<Self> {
         Self::init(Connection::open_in_memory()?)

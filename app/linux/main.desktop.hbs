@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name={{name}}
+GenericName=Homelab command center
+{{#if comment}}
+Comment={{comment}}
+{{/if}}
+Exec={{exec}} %u
+Icon={{icon}}
+Terminal=false
+Categories=Network;RemoteAccess;
+MimeType=x-scheme-handler/nightgrid;x-scheme-handler/ssh;x-scheme-handler/sftp;
+StartupNotify=true
+StartupWMClass={{exec}}
+SingleMainWindow=true

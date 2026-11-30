@@ -9,6 +9,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
+use crate::desktop_notify::{Click, Urgency};
+
 use nightgrid_core::alerts::Condition;
 use nightgrid_core::hosts::HostId;
 use nightgrid_core::power::PowerAction;
@@ -16,7 +18,6 @@ use nightgrid_core::ups::{self, UpsId, UpsInput, UpsReading, UpsWatch};
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
-use tauri_plugin_notification::NotificationExt;
 
 use crate::commands::{CmdResult, CommandError};
 use crate::state::AppState;
@@ -72,10 +73,8 @@ fn now_f() -> f64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
 }
 
-fn notify(app: &AppHandle, title: &str, body: &str) {
-    if let Err(e) = app.notification().builder().title(title).body(body).show() {
-        tracing::warn!("notification failed: {e}");
-    }
+fn notify(app: &AppHandle, title: &str, body: &str, urgency: Urgency) {
+    crate::desktop_notify::show(app, title, body, urgency, Click::Nothing);
 }
 
 async fn read(app: &AppHandle, w: &UpsWatch) -> Option<UpsReading> {
@@ -126,7 +125,12 @@ fn decide(app: &AppHandle, w: &UpsWatch, r: &UpsReading, now: i64) {
         hub.done.lock().expect("poisoned").remove(&w.id);
         if hub.countdown().is_some_and(|c| c.watch_id == w.id) {
             cancel(app, "power is back");
-            notify(app, &format!("NIGHTGRID · {}", w.label), "Power is back: the shutdown was cancelled.");
+            notify(
+                app,
+                &format!("NIGHTGRID · {}", w.label),
+                "Power is back: the shutdown was cancelled.",
+                Urgency::Normal,
+            );
         }
         return;
     }
@@ -171,6 +175,7 @@ fn start(app: &AppHandle, w: &UpsWatch, reason: String) {
         app,
         &format!("NIGHTGRID · {}: shutdown in {}", w.label, ups::words(w.countdown_secs)),
         &format!("{reason}. Shutting down {} unless you cancel it in Nightgrid.", cd.targets.join(", ")),
+        Urgency::Critical,
     );
     crate::alerts_cmd::push_now(app);
     let app = app.clone();
@@ -195,7 +200,7 @@ fn start(app: &AppHandle, w: &UpsWatch, reason: String) {
         } else {
             format!("Couldn't shut down {} (sudo needs a password there, or it was unreachable).", failed.join(", "))
         };
-        notify(&app, "NIGHTGRID · UPS shutdown", &body);
+        notify(&app, "NIGHTGRID · UPS shutdown", &body, Urgency::Critical);
     });
 }
 
