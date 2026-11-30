@@ -9482,6 +9482,11 @@ export type Release = {
 	tag: string,
 	published: string,
 	assets: Asset[],
+	/**
+	 *  `uname -m` → asset arch from the release's `manifest.json` (node
+	 *  0.28.0+, spec 0022 §2); empty for older releases, which use [`arch`].
+	 */
+	uname: { [key in string]: string },
 };
 
 /**  What an image declares, for the deploy wizard's suggestions. */

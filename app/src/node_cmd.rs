@@ -684,7 +684,20 @@ async fn latest_release() -> Result<Release, String> {
         }
     }
     let body = fetch(install::LATEST_RELEASE).await?;
-    let r = install::parse_release(&String::from_utf8_lossy(&body))?;
+    let mut r = install::parse_release(&String::from_utf8_lossy(&body))?;
+    // Node 0.28.0+ lists its `uname -m` → arch map in manifest.json (spec
+    // 0022). Best effort: it must match SHA256SUMS, else the built-in table.
+    let urls = (r.asset("manifest.json").map(|a| a.url.clone()), r.asset("SHA256SUMS").map(|a| a.url.clone()));
+    if let (Some(m), Some(s)) = urls {
+        if let (Ok(m), Ok(s)) = (fetch(&m).await, fetch(&s).await) {
+            let sums = String::from_utf8_lossy(&s);
+            if install::listed_sum(&sums, "manifest.json").as_deref() == Some(install::sha256_hex(&m).as_str()) {
+                if let Ok(map) = install::parse_manifest_uname(&String::from_utf8_lossy(&m)) {
+                    r.uname = map;
+                }
+            }
+        }
+    }
     *hub().release.lock().expect("poisoned") = Some((now, r.clone()));
     Ok(r)
 }
@@ -697,10 +710,11 @@ pub async fn node_release() -> Result<Release, CommandError> {
 }
 
 /// The verified binary `<program>-<tag>-<arch>-linux` from the latest
-/// release (`nightgrid-node` or `nightgrid-hub`), cached in the app's data
-/// folder.
-pub(crate) async fn release_binary(app: &AppHandle, program: &str, arch: &str) -> Result<(String, Vec<u8>), String> {
+/// release (`nightgrid-node` or `nightgrid-hub`) for a host whose `uname -m`
+/// is `uname_m`, cached in the app's data folder.
+pub(crate) async fn release_binary(app: &AppHandle, program: &str, uname_m: &str) -> Result<(String, Vec<u8>), String> {
     let rel = latest_release().await?;
+    let arch = rel.asset_arch(uname_m).ok_or_else(|| format!("{program} has no build for {}", uname_m.trim()))?;
     let name = format!("{program}-{}-{arch}-linux", rel.tag);
     let dir = app.state::<AppState>().data_dir.join("node").join(&rel.tag);
     let cached = dir.join(&name);
@@ -754,15 +768,13 @@ pub async fn node_install(
     let auth = resolve_sudo(&app, host_id, &conn, sudo).await?;
     let (_, out, _) = conn.exec(&install::probe_script()).await?;
     let probe = install::parse_probe(&String::from_utf8_lossy(&out));
-    let arch = install::arch(&probe.arch)
-        .ok_or_else(|| err(format!("Nightgrid Node has no build for {} (x86_64 and aarch64 only)", probe.arch)))?;
     let (version, bin) = if from_file {
         let Some(path) = pick_binary(&app).await else { return Ok(None) };
         let bin = tokio::fs::read(&path).await.map_err(err)?;
         install::looks_like_binary(&bin).map_err(err)?;
         (String::new(), bin)
     } else {
-        release_binary(&app, "nightgrid-node", arch).await.map_err(err)?
+        release_binary(&app, "nightgrid-node", &probe.arch).await.map_err(err)?
     };
     let (code, out, e) = conn.exec("mktemp -d /tmp/nightgrid-node.XXXXXX").await?;
     let dir = String::from_utf8_lossy(&out).trim().to_owned();

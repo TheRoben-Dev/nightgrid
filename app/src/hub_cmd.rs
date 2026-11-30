@@ -437,14 +437,13 @@ async fn install_hub_binary(
 ) -> SysResult<Option<HubReport>> {
     let (_, out, _) = exec(conn, &install::probe_script()).await?;
     let probe = install::parse_probe(&out);
-    let arch = install::arch(&probe.arch).ok_or_else(|| err(format!("there's no hub build for {}", probe.arch)))?;
     let bin = if from_file {
         let Some(path) = pick_binary(app).await else { return Ok(None) };
         let bin = tokio::fs::read(&path).await.map_err(err)?;
         install::looks_like_binary(&bin).map_err(err)?;
         bin
     } else {
-        release_binary(app, "nightgrid-hub", arch).await.map_err(err)?.1
+        release_binary(app, "nightgrid-hub", &probe.arch).await.map_err(err)?.1
     };
     let (dir, path) = upload(app, host_id, conn, "nightgrid-hub", &bin, 0o700).await?;
     let installed = root_report(conn, auth, &hub::install_command(&path, &probe.user), "the hub's install").await;

@@ -14,13 +14,13 @@ The quick way: **Fleet → NODE → Install…** on the host does Parts 1 and 2 
 
 ## Before you start
 
-- A Linux server with systemd, x86_64 or aarch64 (`uname -m`). It's tested on Debian 12, Ubuntu 22.04/24.04 and Fedora 41; Proxmox VE, Raspberry Pi OS (64-bit) and Fedora Atomic / Bazzite use the same paths.
+- A Linux server with systemd, x86_64, aarch64, armv7, armv6 or i686 (`uname -m`; `armv7l` and `armv8l` take the armv7 build, `i386` to `i686` the i686 one). It's tested on Debian 12, Ubuntu 22.04/24.04 and Fedora 41; Proxmox VE, Raspberry Pi OS (64-bit) and Fedora Atomic / Bazzite use the same paths.
 - sudo on that server. Open a [Terminal](view:terminal) to it in Nightgrid.
 - 32-bit systems (armv7, i686) aren't supported.
 
 ## Part 1 · Get the binary
 
-- [ ] Download `nightgrid-node-vX.Y.Z-<arch>-linux` and `SHA256SUMS` from the Releases page of the TheRoben-Dev/nightgrid-node repository on GitHub, for your architecture (`x86_64` or `aarch64`).
+- [ ] Download `nightgrid-node-vX.Y.Z-<arch>-linux` and `SHA256SUMS` from the Releases page of the TheRoben-Dev/nightgrid-node repository on GitHub, for your architecture (`x86_64`, `aarch64`, `armv7`, `armv6` or `i686`; the release's `manifest.json` lists which `uname -m` takes which).
 - [ ] Verify it: `sha256sum -c --ignore-missing SHA256SUMS` must print `OK`. Optionally check the build provenance with `gh attestation verify <file> --repo TheRoben-Dev/nightgrid-node`.
 - [ ] No release published yet, or you want to build it yourself? Clone the repository and run `cargo build --release` on the server (needs a Rust toolchain), or build a static binary on another machine with `cargo zigbuild --release --target x86_64-unknown-linux-musl` (or `aarch64-unknown-linux-musl`) and copy it over with [Files](view:files) or `scp`.
 - [ ] `chmod +x nightgrid-node-*-linux`

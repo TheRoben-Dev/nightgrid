@@ -14,7 +14,7 @@ import type {
 import { mockBackend } from "./mock";
 
 const states = new Map<number, NodeView>();
-const RELEASE: Release = { tag: "v0.26.0", published: "2026-11-16T10:00:00Z", assets: [] };
+const RELEASE: Release = { tag: "v0.26.0", published: "2026-11-16T10:00:00Z", assets: [], uname: {} };
 
 function base(hostId: number, i: number): NodeView {
   const ready = i === 0 || i === 2;

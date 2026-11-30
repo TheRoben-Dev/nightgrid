@@ -46,18 +46,34 @@ export function newer(a: string, b: string): boolean {
   return false;
 }
 
-/** Node is built for these `uname -m` names only. */
-const BUILT_FOR = ["x86_64", "amd64", "aarch64", "arm64"];
+/** `uname -m` → Node build, as in node 0.28.0+ releases (spec 0022). A release's own manifest map wins. */
+const BUILT_FOR: Record<string, string> = {
+  x86_64: "x86_64", amd64: "x86_64",
+  aarch64: "aarch64", arm64: "aarch64",
+  armv7l: "armv7", armv7: "armv7", armv7hl: "armv7", armv8l: "armv7",
+  armv6l: "armv6", armv6: "armv6",
+  i386: "i686", i486: "i686", i586: "i686", i686: "i686", x86: "i686",
+};
 
-/** The host's CPU has no Node build ("armv7l" on many NAS boxes), or null when it has one or isn't known yet. */
-export function unsupportedArch(v: Pick<NodeView, "arch">): string | null {
+/** The Node build for a host's `uname -m` (mirrors core's `Release::asset_arch`), or null when there's none. */
+export function assetArch(unameM: string, release?: Pick<Release, "uname"> | null): string | null {
+  const a = unameM.trim();
+  const map = release?.uname ?? {};
+  const built = new Set(Object.values(map));
+  if (Object.hasOwn(map, a)) return map[a] ?? null;
+  const fallback = Object.hasOwn(BUILT_FOR, a) ? BUILT_FOR[a] : null;
+  return fallback && (built.size === 0 || built.has(fallback)) ? fallback : null;
+}
+
+/** The host's CPU has no Node build (say "mips"), or null when it has one or isn't known yet. */
+export function unsupportedArch(v: Pick<NodeView, "arch">, release?: Pick<Release, "uname"> | null): string | null {
   const a = v.arch.trim();
-  return a && !BUILT_FOR.includes(a) ? a : null;
+  return a && !assetArch(a, release) ? a : null;
 }
 
 /** The install button's label for this host, or null when there's nothing to do. */
 export function installAction(v: NodeView, release: Release | null): "Install" | "Update" | "Fix access" | null {
-  if (v.state === "notInstalled") return unsupportedArch(v) ? null : "Install";
+  if (v.state === "notInstalled") return unsupportedArch(v, release) ? null : "Install";
   if (v.state === "noAccess") return "Fix access";
   if (v.state === "incompatible" || v.state === "notRunning") return "Update";
   if (v.state === "ready" && release && v.version && newer(release.tag, v.version)) return "Update";
