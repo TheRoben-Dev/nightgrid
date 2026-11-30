@@ -202,6 +202,8 @@ jobs:
       - name: Drop stale CMake build dirs
         shell: bash
         run: |
+          # No target dir (cache miss, e.g. after a Cargo.lock change): nothing to drop.
+          [ -d target ] || exit 0
           ver=$(cmake --version | sed -n 's/^cmake version \([0-9]*\.[0-9]*\).*/\1/p')
           # Newer cargo nests build dirs one level deeper (build/<pkg>/<hash>/out), so search.
           find target -path '*/out/build/CMakeCache.txt' 2>/dev/null | while read -r c; do
