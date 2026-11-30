@@ -188,13 +188,14 @@
     <ul class="list" aria-label="Active alerts">
       {#each groups as { alert: a, folded } (a.key)}
         {@const rb = runbooks(a)}
-        <li class="row {a.severity}" class:focus={alerts.focus === a.id || folded.some((f) => f.id === alerts.focus)} data-alert-id={a.id}>
+        <li class="row active {a.severity}" class:focus={alerts.focus === a.id || folded.some((f) => f.id === alerts.focus)} data-alert-id={a.id}>
           <span class="bar" aria-hidden="true"></span>
           <div class="txt">
-            <span class="kind"><span use:scramble={KIND_LABEL[a.kind]}></span> · {a.title}</span>
-            <span class="detail">{a.detail}</span>
+            <span class="kind" title="{KIND_LABEL[a.kind]} · {a.title}"><span use:scramble={KIND_LABEL[a.kind]}></span> · {a.title}</span>
+            <span class="detail" title={a.detail}>{a.detail}</span>
           </div>
           <span class="when" title="Since {new Date(a.since * 1000).toLocaleString()}">{ago(a.since, now)}</span>
+          <div class="acts">
           {#if helper.enabled}
             <button type="button" class="btn ghost tiny" data-guide="alert-triage" title="Ask DRIFT for the likely cause and first checks (stays on this computer)" disabled={helper.busy} onclick={() => void triage(a)}
               ><span aria-hidden="true">✦ </span>{isLogAlert(a) ? "What broke?" : "Triage"}</button
@@ -232,6 +233,7 @@
             onclick={() => openMenu(a, "mute")}>Mute…</button
           >
           <button type="button" class="btn ghost tiny" onclick={() => alerts.go(a)}>{targetLabel(a)}</button>
+          </div>
           {#if menu?.id === a.id}
             <div class="fold silence" role="group" aria-label={menu.what === "ack" ? "Acknowledge for how long" : "Mute what, and for how long"}>
               {#if menu.what === "ack"}
@@ -476,14 +478,14 @@
     padding: 0;
     display: grid;
     gap: 4px;
-    max-height: 320px;
+    max-height: 420px;
     overflow: auto;
   }
   .past {
     max-height: 200px;
   }
   .fold {
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -525,13 +527,45 @@
   }
   .row {
     --tone: var(--text-1);
+    position: relative;
     display: grid;
-    grid-template-columns: 2px 1fr repeat(7, auto);
+    grid-template-columns: 1fr repeat(4, auto);
     gap: 10px;
     align-items: center;
-    padding: 6px 8px 6px 0;
+    padding: 6px 8px 6px 12px;
     border: 1px solid var(--line);
     background: var(--bg-1);
+  }
+  /* Active alerts: the text gets the full width and the actions wrap on a
+     line of their own below it, so similar alerts stay tellable apart. */
+  .row.active {
+    grid-template-columns: 1fr auto;
+    gap: 6px 10px;
+    align-items: start;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .row.active .when {
+    padding-top: 1px;
+  }
+  .acts {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .row.active .kind {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .row.active .detail {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    margin-top: 2px;
   }
   .row.warn {
     --tone: var(--warn);
@@ -544,7 +578,11 @@
     background: transparent;
   }
   .bar {
-    align-self: stretch;
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
     background: var(--tone);
   }
   .txt {

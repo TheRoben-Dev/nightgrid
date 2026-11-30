@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
+## [Unreleased]
+
+### Fixed
+- **Alerts list is readable again.** Each active alert's kind, host or container and full message now get the whole row width (wrapping to a few lines instead of cutting off at "NEW ERRO…"), with its buttons on a line of their own below, so several similar log errors are easy to tell apart.
+
 ## [1.28.0] "Rusted Alley" - 2026-11-30
 
 ### Added
