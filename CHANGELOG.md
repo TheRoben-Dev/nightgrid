@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
+## [Unreleased]
+
+### Fixed
+- **A host's own `/` is no longer shown as shared.** Fleet → Disks could say a NAS's small system root was "Also mounted on" other machines over the network, because an SMB share name (or an NFS export on a volume Nightgrid hadn't sampled) always "fits inside" `/`. Those clients' shares were then counted on the NAS's root instead of where they live, which could also hide their FILLING UP and DISK FULL alerts. A share now only ties to another host's root when it reports root's own size and usage; otherwise it ties to the real data volume, or stays counted where it's mounted.
+
 ## [1.28.1] "Molten Signal" - 2026-12-01
 
 ### Changed
