@@ -1,7 +1,7 @@
 {
   "name": "nightgrid",
   "private": true,
-  "version": "1.28.1",
+  "version": "1.28.2",
   "type": "module",
   "packageManager": "pnpm@10.0.0",
   "scripts": {
