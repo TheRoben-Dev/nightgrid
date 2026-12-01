@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
-## [Unreleased]
+## [1.28.3] "Quantum Shard" - 2026-12-01
 
 ### Fixed
 - **Node right after installing on an older NAS.** A freshly installed node (seen on a ReadyNAS RN102) showed "installed, not running" next to "its service is active". The service was fine: the SSH login that installed it isn't in the node's group until it logs in again, so it couldn't see into the node's folder and Nightgrid took the missing socket for a stopped service. Nightgrid now looks through the group (`sg`) right away and connects, and if it really can't reach the socket it says why instead of calling a running service stopped. The hub gets the same check.
