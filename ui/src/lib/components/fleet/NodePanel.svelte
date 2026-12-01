@@ -71,7 +71,7 @@
 
   const hubInfo = $derived.by(() => {
     const s = Object.values(setups).find((x) => x.hub?.overview);
-    return s?.hub?.overview ? { hostId: s.hostId, hubId: s.hub.overview.hubId } : null;
+    return s?.hub?.overview ? { hostId: s.hostId, hubId: s.hub.overview.hubId, memberIds: s.hub.overview.members.map((m) => m.id) } : null;
   });
   const roleFor = (v: NodeView) => roleOf(v, setups[v.hostId], hubInfo);
 

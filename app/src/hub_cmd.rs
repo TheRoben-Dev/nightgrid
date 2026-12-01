@@ -123,7 +123,13 @@ async fn link_view(c: &NodeClient, notes: &mut Vec<String>) -> Option<LinkView> 
     let list: NodePeerList = node_call(c, "peers.get", json!({})).await.unwrap_or_default();
     let can_join = w.cap("hub.member") >= 1;
     let hub_id = if can_join {
-        node_call::<hub::HubMember>(c, "hub.member.get", json!({})).await.ok().and_then(|m| m.hub_id)
+        match node_call::<hub::HubMember>(c, "hub.member.get", json!({})).await {
+            Ok(m) => m.hub_id,
+            Err(e) => {
+                notes.push(format!("couldn't read which hub this node reports to: {}", e.message));
+                None
+            }
+        }
     } else {
         None
     };
@@ -162,6 +168,11 @@ async fn hub_view(conn: &Connection) -> SysResult<Option<HubView>> {
         }
     } else if probe.socket {
         v.error = Some("this login isn't in the nightgrid-hub group yet: Update the hub to add it".into());
+    } else if probe.unit == "active" {
+        v.error = Some(format!(
+            "the hub is running, but this login can't reach its socket: Update the hub to add it to the {} group",
+            hub::HUB_GROUP
+        ));
     } else {
         v.error =
             Some(format!("the hub's service is {}", if probe.unit.is_empty() { "not running" } else { &probe.unit }));
@@ -176,7 +187,13 @@ async fn hub_view(conn: &Connection) -> SysResult<Option<HubView>> {
 pub async fn node_setup(app: AppHandle, host_id: HostId) -> SysResult<NodeSetup> {
     let conn = connect_posix(&app, host_id, "node").await?;
     let mut notes = Vec::new();
-    let client = ensure(&app, host_id).await;
+    let mut client = ensure(&app, host_id).await;
+    if client.is_none() {
+        // Another view may be connecting to this node right now: give it a
+        // moment instead of reporting the host as unlinked.
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        client = ensure(&app, host_id).await;
+    }
     let link = match &client {
         Some(c) => link_view(c, &mut notes).await,
         None => None,
