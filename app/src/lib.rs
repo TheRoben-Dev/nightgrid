@@ -89,6 +89,7 @@ fn raw_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Syn
 pub fn specta_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         commands::app_info,
+        platform::render_mode_set,
         commands::diagnostics_export,
         commands::settings_get,
         commands::settings_set,

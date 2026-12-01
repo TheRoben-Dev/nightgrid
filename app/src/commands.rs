@@ -46,6 +46,8 @@ pub struct AppInfo {
     pub keychain: KeychainStatus,
     /// Linux only: whether the WebKitGTK DMA-BUF renderer was disabled.
     pub dmabuf_disabled: bool,
+    /// Linux only: the webview rendering mode this process started with (D-211).
+    pub render: crate::platform::RenderInfo,
     /// Whether an SSH agent socket/pipe is configured for this process.
     pub agent_hint: Option<String>,
     /// The system's package manager owns this install: no self-updates (D-210).
@@ -73,7 +75,8 @@ pub fn app_info(state: State<'_, AppState>) -> CmdResult<AppInfo> {
         log_dir: state.log_dir.display().to_string(),
         schema_version,
         keychain,
-        dmabuf_disabled: std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some(),
+        dmabuf_disabled: std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some_and(|v| v != "0"),
+        render: crate::platform::render_info(),
         agent_hint,
         packaged: nightgrid_core::desktop::packaged(),
     })
@@ -180,7 +183,20 @@ pub async fn diagnostics_export(app: tauri::AppHandle) -> CmdResult<Option<Strin
     let now = chrono::Local::now();
     let text = nightgrid_core::diagnostics::report(&nightgrid_core::diagnostics::Input {
         version: info.version,
-        os: info.os,
+        os: if info.render.supported {
+            let r = &info.render;
+            format!(
+                "{} · webview {} (chosen {}{}{}{})",
+                info.os,
+                r.applied.as_str(),
+                r.chosen.as_str(),
+                if r.nvidia { ", nvidia" } else { "" },
+                if r.wayland { ", wayland" } else { ", x11" },
+                r.env_override.as_deref().map(|e| format!(", env {e}")).unwrap_or_default()
+            )
+        } else {
+            info.os
+        },
         arch: info.arch,
         schema: i64::from(info.schema_version),
         keychain: if info.keychain.available {

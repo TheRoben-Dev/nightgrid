@@ -110,6 +110,16 @@
   }
 }
 
+/* Linux with DMA-BUF or compositing off (D-211) copies every frame through
+   the CPU: a moving full-window layer would redraw the whole window 60 times
+   a second. Keep the static lines and vignette. */
+:root[data-render="slow"] .scanlines::before {
+  animation: none;
+}
+:root[data-render="slow"] .scanlines::after {
+  display: none;
+}
+
 /* Reduced motion keeps the static lines and vignette. */
 @media (prefers-reduced-motion: reduce) {
   .scanlines::before,

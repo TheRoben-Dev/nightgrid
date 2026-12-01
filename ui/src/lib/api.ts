@@ -524,6 +524,12 @@ export type { AuthNotice, HostAuthNotice, LogEventView, LogNote, PlatformSupport
 
 export type { LinkRequest, AutostartInfo, DesktopLinkView };
 
+import type { RenderInfo, RenderInfo_Serialize, RenderMode } from "./bindings";
+export type { RenderInfo, RenderMode };
+
+/** Not on Linux, or the browser preview: no rendering choice. */
+export const NO_RENDER: RenderInfo_Serialize = { supported: false, chosen: "auto", applied: "gpu", pending: null, envOverride: null, nvidia: false, wayland: false, slow: false };
+
 export type {
   ChatTurn,
   DownloadProgress,
@@ -1081,6 +1087,7 @@ const mock = {
       schemaVersion: 1,
       keychain: { available: false, detail: "running outside Tauri" },
       dmabufDisabled: false,
+      render: NO_RENDER,
       agentHint: null,
       packaged: false,
     };
@@ -1146,6 +1153,8 @@ function jobsChannel(listener: (jobs: JobView[]) => void) {
 
 export const api = {
   appInfo: (): Promise<AppInfo> => (T() ? commands.appInfo() : mock.appInfo()),
+  /** Linux webview rendering (D-211): saved for the next start. */
+  renderModeSet: (mode: RenderMode): Promise<RenderInfo> => (T() ? commands.renderModeSet(mode) : Promise.resolve({ ...NO_RENDER, pending: mode })),
   /** Links handed to the app (D-210), each handed out once. */
   desktopLinksTake: (): Promise<LinkRequest[]> => (T() ? commands.desktopLinksTake() : Promise.resolve([])),
   autostartGet: (): Promise<AutostartInfo> =>

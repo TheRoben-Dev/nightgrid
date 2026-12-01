@@ -9,6 +9,8 @@ import type { InvokeOptions } from "@tauri-apps/api/core";
 /** Commands */
 export const commands = {
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo_Serialize>("app_info", undefined, options),
+	/**  Settings → Appearance → Linux rendering: saved for the next start. */
+	renderModeSet: (mode: RenderMode, options?: InvokeOptions) => __TAURI_INVOKE<RenderInfo_Serialize>("render_mode_set", { mode }, options),
 	/**
 	 *  Writes a diagnostics report (versions, settings, alerts, the newest app
 	 *  logs; secrets removed) to a file the user picks. Returns its path, or
@@ -1711,6 +1713,8 @@ export type AppInfo_Deserialize = {
 	keychain: KeychainStatus_Deserialize,
 	/**  Linux only: whether the WebKitGTK DMA-BUF renderer was disabled. */
 	dmabufDisabled: boolean,
+	/**  Linux only: the webview rendering mode this process started with (D-211). */
+	render: RenderInfo_Deserialize,
 	/**  Whether an SSH agent socket/pipe is configured for this process. */
 	agentHint?: string | null,
 	/**  The system's package manager owns this install: no self-updates (D-210). */
@@ -1727,6 +1731,8 @@ export type AppInfo_Serialize = {
 	keychain: KeychainStatus_Serialize,
 	/**  Linux only: whether the WebKitGTK DMA-BUF renderer was disabled. */
 	dmabufDisabled: boolean,
+	/**  Linux only: the webview rendering mode this process started with (D-211). */
+	render: RenderInfo_Serialize,
 	/**  Whether an SSH agent socket/pipe is configured for this process. */
 	agentHint: string | null,
 	/**  The system's package manager owns this install: no self-updates (D-210). */
@@ -9520,6 +9526,53 @@ export type RemoteImage_Serialize = {
 	source: string | null,
 	description: string | null,
 };
+
+/**  What this process started with, for Settings and the UI. */
+export type RenderInfo = RenderInfo_Serialize | RenderInfo_Deserialize;
+
+/**  What this process started with, for Settings and the UI. */
+export type RenderInfo_Deserialize = {
+	/**  Whether the choice applies here at all (Linux only). */
+	supported: boolean,
+	/**  The saved choice this process started with. */
+	chosen: RenderMode,
+	/**  The mode actually in effect (never `auto`). */
+	applied: RenderMode,
+	/**  The saved choice for the next start, when it differs from `chosen`. */
+	pending?: RenderMode | null,
+	/**  An environment variable decided instead of the setting. */
+	envOverride?: string | null,
+	nvidia: boolean,
+	wayland: boolean,
+	/**
+	 *  Frames take the slow path (DMA-BUF or compositing off): the UI stops
+	 *  full-window animation so the whole window isn't redrawn every frame.
+	 */
+	slow: boolean,
+};
+
+/**  What this process started with, for Settings and the UI. */
+export type RenderInfo_Serialize = {
+	/**  Whether the choice applies here at all (Linux only). */
+	supported: boolean,
+	/**  The saved choice this process started with. */
+	chosen: RenderMode,
+	/**  The mode actually in effect (never `auto`). */
+	applied: RenderMode,
+	/**  The saved choice for the next start, when it differs from `chosen`. */
+	pending: RenderMode | null,
+	/**  An environment variable decided instead of the setting. */
+	envOverride: string | null,
+	nvidia: boolean,
+	wayland: boolean,
+	/**
+	 *  Frames take the slow path (DMA-BUF or compositing off): the UI stops
+	 *  full-window animation so the whole window isn't redrawn every frame.
+	 */
+	slow: boolean,
+};
+
+export type RenderMode = "auto" | "gpu" | "compat" | "software";
 
 export type Replay = Replay_Serialize | Replay_Deserialize;
 
