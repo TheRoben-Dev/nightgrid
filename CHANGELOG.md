@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
-## [Unreleased]
+## [1.28.1] "Molten Signal" - 2026-12-01
 
 ### Changed
 - **Nightgrid Node on 32-bit hosts.** Fleet → Node now offers **Install** (and **Make a hub**) on armv7 hosts such as an ARM NAS (ReadyNAS RN102 and friends), on armv6 (Raspberry Pi 1 and Zero) and on old i686 PCs, using the 32-bit builds Node has shipped since 0.28. Nightgrid reads which build fits each CPU from the release's own manifest (checked against its checksums) and still verifies the binary before uploading it. A CPU with no build at all still says "no build for …".
