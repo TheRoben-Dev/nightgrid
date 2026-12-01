@@ -227,11 +227,11 @@
       <div class="trow head" aria-hidden="true"><span>HOST</span><span>NODE</span><span>ROLE</span><span>VERSION</span><span>LAST SYNC</span><span></span></div>
       {#each rows as v (v.hostId)}
         {@const act = installAction(v, release)}
-        {@const noBuild = v.state === "notInstalled" ? unsupportedArch(v) : null}
+        {@const noBuild = v.state === "notInstalled" ? unsupportedArch(v, release) : null}
         {@const role = roleFor(v)}
         <div class="trow" class:sel={selected === v.hostId} data-guide="node-host">
           <button type="button" class="name link" onclick={() => check(v.hostId)} title="Look for the node and show its details">{nameOf(v.hostId)}</button>
-          <span class="state {noBuild ? 'muted' : stateTone(v.state)}" title={noBuild ? `Nightgrid Node is built for x86_64 and aarch64 only; this host is ${noBuild}` : undefined}>● {noBuild ? `no build for ${noBuild}` : STATE_TEXT[v.state]}{#if v.state === "ready" && v.metricsLive}<span class="muted">&nbsp;· live</span>{/if}</span>
+          <span class="state {noBuild ? 'muted' : stateTone(v.state)}" title={noBuild ? `Nightgrid Node has no build for this host's CPU (${noBuild}); it runs on x86_64, i686, aarch64, armv7 and armv6` : undefined}>● {noBuild ? `no build for ${noBuild}` : STATE_TEXT[v.state]}{#if v.state === "ready" && v.metricsLive}<span class="muted">&nbsp;· live</span>{/if}</span>
           <span class="small {role === 'hub' ? 'role-hub' : role === 'member' ? 'ok-text' : 'muted'}">{ROLE_TEXT[role]}</span>
           <span class="data">{v.version ?? "–"}</span>
           <span class="muted small">{v.syncing ? "syncing…" : ago(v.syncedAt)}</span>

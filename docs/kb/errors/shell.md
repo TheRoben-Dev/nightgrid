@@ -84,7 +84,7 @@ Fix: `file <binary>` and `uname -m` to compare. Get the right build, or add a #!
 
 ### cannot execute binary file: Exec format error
 Means: Same as Exec format error: the binary is for another CPU architecture or isn't a Linux executable at all.
-Fix: `file <binary>` shows what it is. Download the build for `uname -m` (x86_64/amd64 or aarch64/arm64).
+Fix: `file <binary>` shows what it is. Download the build for `uname -m` (x86_64/amd64, aarch64/arm64, armv7l, armv6l or i686).
 
 ### cannot execute: required file not found
 Means: The program exists but its ELF interpreter (dynamic loader) doesn't, typically a glibc binary on a musl system (Alpine) or a 32-bit binary without 32-bit libs.

@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- **Nightgrid Node on 32-bit hosts.** Fleet → Node now offers **Install** (and **Make a hub**) on armv7 hosts such as an ARM NAS (ReadyNAS RN102 and friends), on armv6 (Raspberry Pi 1 and Zero) and on old i686 PCs, using the 32-bit builds Node has shipped since 0.28. Nightgrid reads which build fits each CPU from the release's own manifest (checked against its checksums) and still verifies the binary before uploading it. A CPU with no build at all still says "no build for …".
+
 ### Fixed
 - **Alerts list is readable again.** Each active alert's kind, host or container and full message now get the whole row width (wrapping to a few lines instead of cutting off at "NEW ERRO…"), with its buttons on a line of their own below, so several similar log errors are easy to tell apart.
 
