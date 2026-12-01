@@ -454,11 +454,16 @@ fn find_owner(fleet: &[FleetHost], me: usize, f: &MountForecast, now: i64) -> Op
                 MountKind::Network => {
                     let named = info.server.as_deref().is_some_and(|s| server_is(s, &h.names));
                     let export = info.export.as_deref().unwrap_or("");
+                    // The owner's root holds every path, including ones on disks
+                    // Nightgrid never sampled there (a NAS's data volume), and an
+                    // SMB share name made into `/name` always lands in it. Root
+                    // only counts when the share also reports root's own space.
                     let path = std::iter::once(&o.mount)
                         .chain(&o.also)
                         .filter(|m| within(export, m) || within(&format!("/{export}"), m))
                         .map(String::len)
-                        .max();
+                        .max()
+                        .filter(|&len| len > 1 || same_space);
                     match (named, path) {
                         (true, Some(len)) => 2000 + len,
                         // An SMB share name rarely matches a path: the space tells.
@@ -796,6 +801,70 @@ mod tests {
         let c = conditions(3, "box", &fleet[2].forecasts, 9999, now);
         assert_eq!(c.len(), 1);
         assert!(c[0].detail.starts_with("/srv/media (NFS · files.lan) full in about"), "{}", c[0].detail);
+    }
+
+    #[test]
+    fn a_hosts_root_is_never_someone_elses_share() {
+        // A Synology-style NAS: a small system root on md0 and the data
+        // volume on md2. Clients mount SMB shares and NFS exports of the data
+        // volume, never the NAS's root.
+        let now = 1_700_000_000 - 1_700_000_000 % 3600;
+        let host = |id, name: &str, rows: Vec<UsageRow>| FleetHost {
+            id,
+            name: name.into(),
+            names: host_names([name]),
+            windows: false,
+            forecasts: forecasts(&sorted(rows), now),
+        };
+        let mut nas = grow("/", "/dev/md0", "ext4", now, 1_500_000_000, 0, 2_300_000_000);
+        nas.extend(grow("/volume1", "/dev/mapper/cachedev_0", "btrfs", now, 18_000 * GB, GB, 24_000 * GB));
+        let client = |name: &str, mount: &str, device: &str, fstype: &str| {
+            let mut rows = grow("/", "/dev/sda2", "ext4", now, 30 * GB, GB / 10, 250 * GB);
+            rows.extend(grow(mount, device, fstype, now, 18_000 * GB, GB, 24_000 * GB));
+            host(0, name, rows)
+        };
+        let mut fleet = vec![
+            host(1, "HS02", nas.clone()),
+            FleetHost { id: 2, ..client("braincage", "/mnt/media", "//hs02/media", "cifs") },
+            FleetHost { id: 3, ..client("HS01-WSL", "/mnt/hs02", "//HS02/homes", "smb3") },
+            FleetHost { id: 4, ..client("stashbox", "/srv/plex", "hs02:/volume1/plex", "nfs4") },
+        ];
+        annotate(&mut fleet, now);
+        let root = fleet[0].forecasts.iter().find(|f| f.mount == "/").unwrap();
+        assert!(root.mounted_on.is_empty(), "{:?}", root.mounted_on);
+        assert!(root.note.is_none(), "{:?}", root.note);
+        let vol = fleet[0].forecasts.iter().find(|f| f.mount == "/volume1").unwrap();
+        assert_eq!(vol.mounted_on, ["braincage", "HS01-WSL", "stashbox"]);
+        for h in &fleet[1..] {
+            let own = h.forecasts.iter().find(|f| f.mount == "/").unwrap();
+            assert!(own.counted && own.owner.is_none(), "{}'s own root", h.name);
+            let share = h.forecasts.iter().find(|f| f.mount != "/").unwrap();
+            assert_eq!(share.owner.as_ref().map(|o| o.mount.as_str()), Some("/volume1"), "{}", h.name);
+        }
+
+        // The data volume not sampled (yet): nothing gets pinned on root,
+        // so each share stays counted where it's mounted.
+        let mut fleet = vec![
+            host(1, "HS02", grow("/", "/dev/md0", "ext4", now, 1_500_000_000, 0, 2_300_000_000)),
+            FleetHost { id: 2, ..client("braincage", "/mnt/media", "//hs02/media", "cifs") },
+            FleetHost { id: 4, ..client("stashbox", "/srv/plex", "hs02:/volume1/plex", "nfs4") },
+        ];
+        annotate(&mut fleet, now);
+        assert!(fleet[0].forecasts[0].mounted_on.is_empty() && fleet[0].forecasts[0].note.is_none());
+        assert!(fleet[1..].iter().flat_map(|h| &h.forecasts).all(|f| f.owner.is_none()));
+        assert!(fleet[1].forecasts.iter().all(|f| f.counted), "braincage counts the volume");
+        assert!(
+            !fleet[2].forecasts.iter().find(|f| f.mount == "/srv/plex").unwrap().counted,
+            "same volume, counted once"
+        );
+
+        // A real export of the server's root still ties to it.
+        let mut fleet = vec![
+            host(1, "pi", grow("/", "/dev/mmcblk0p2", "ext4", now, 12 * GB, GB / 10, 60 * GB)),
+            host(2, "desk", grow("/mnt/pi", "pi:/", "nfs4", now, 12 * GB, GB / 10, 60 * GB)),
+        ];
+        annotate(&mut fleet, now);
+        assert_eq!(fleet[0].forecasts[0].mounted_on, ["desk"]);
     }
 
     #[test]
