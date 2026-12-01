@@ -83,5 +83,10 @@ describe("node", () => {
     expect(roleOf(view({ hostId: 3 }), setup("other"), hub)).toBe("otherHub");
     expect(roleOf(view({ hostId: 4 }), setup(null), hub)).toBe("direct");
     expect(roleOf(view({ hostId: 5, state: "notInstalled" }), undefined, null)).toBe("none");
+    // The member's own answer missing for a moment: the hub's list decides.
+    const withMembers = { ...hub, memberIds: ["abcdef0123456789"] };
+    expect(roleOf(view({ hostId: 6 }), { nodeId: "abcdef0123456789", link: null } as unknown as NodeSetup, withMembers)).toBe("member");
+    expect(roleOf({ ...view({ hostId: 7 }), nodeId: "abcdef01" }, undefined, withMembers)).toBe("member");
+    expect(roleOf({ ...view({ hostId: 8 }), nodeId: "99999999" }, undefined, withMembers)).toBe("direct");
   });
 });

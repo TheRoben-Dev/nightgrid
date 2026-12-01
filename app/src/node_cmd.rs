@@ -226,8 +226,18 @@ async fn detect(
             return None;
         }
         Err(Absence::NotRunning) => {
-            let unit = if probe.unit.is_empty() { "not running".to_owned() } else { probe.unit.clone() };
-            set(NodeState::NotRunning, Some(format!("installed, but its service is {unit}")));
+            let msg = match probe.unit.as_str() {
+                "" => "installed, but its service isn't running".to_owned(),
+                "active" if probe.hidden => format!(
+                    "its service is running, but this login can't reach {} (check that {} is in the {} group)",
+                    SOCKET,
+                    probe.user,
+                    node::GROUP
+                ),
+                "active" => format!("its service is running, but {SOCKET} isn't there yet"),
+                u => format!("installed, but its service is {u}"),
+            };
+            set(NodeState::NotRunning, Some(msg));
             return None;
         }
         Err(Absence::NoAccess) => {

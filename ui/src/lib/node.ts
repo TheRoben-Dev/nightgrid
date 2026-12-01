@@ -142,11 +142,21 @@ export const ROLE_TEXT: Record<NodeRole, string> = {
   none: "–",
 };
 
+/** The hub as the Node view knows it: its host, id and the node ids it pulls. */
+export type HubInfo = { hostId: number; hubId: string; memberIds?: readonly string[] };
+
 /** A host's part in the network: the hub, a member of it, or synced directly. */
-export function roleOf(v: Pick<NodeView, "hostId" | "state">, setup: NodeSetup | undefined, hub: { hostId: number; hubId: string } | null): NodeRole {
+export function roleOf(v: Pick<NodeView, "hostId" | "state"> & { nodeId?: string | null }, setup: NodeSetup | undefined, hub: HubInfo | null): NodeRole {
   if (hub && v.hostId === hub.hostId) return "hub";
   const named = setup?.link?.hubId;
   if (named) return hub && named === hub.hubId ? "member" : "otherHub";
+  // The member's own answer can be missing for a moment (its node was busy,
+  // or a read failed): the hub's member list says it all the same.
+  if (hub?.memberIds?.length) {
+    const full = setup?.nodeId;
+    const short = v.nodeId;
+    if (hub.memberIds.some((id) => (full && id === full) || (short && short.length >= 8 && id.startsWith(short)))) return "member";
+  }
   return v.state === "ready" ? "direct" : "none";
 }
 

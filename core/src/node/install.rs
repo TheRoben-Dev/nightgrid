@@ -169,9 +169,19 @@ pub const PROBE: &str = r#"u=$(id -un 2>/dev/null)
 echo "@@user $u"
 echo "@@arch $(uname -m 2>/dev/null)"
 command -v nightgrid-node >/dev/null 2>&1 && echo "@@bin yes" || echo "@@bin no"
-[ -S __SOCK__ ] && echo "@@sock yes" || echo "@@sock no"
-[ -w __SOCK__ ] && echo "@@writable yes" || echo "@@writable no"
-getent group __GROUP__ 2>/dev/null | cut -d: -f4 | tr ',' '\n' | grep -qx "$u" && echo "@@member yes" || echo "@@member no"
+m=no
+getent group __GROUP__ 2>/dev/null | cut -d: -f4 | tr ',' '\n' | grep -qx "$u" && m=yes
+echo "@@member $m"
+d=$(dirname __SOCK__)
+if [ -S __SOCK__ ]; then
+  echo "@@sock yes"
+  [ -w __SOCK__ ] && echo "@@writable yes" || echo "@@writable no"
+else
+  # The runtime folder is 0750: a login that predates its group can't see in.
+  [ -d "$d" ] && [ ! -x "$d" ] && echo "@@hidden yes"
+  if [ "$m" = yes ] && sg __GROUP__ -c '[ -S __SOCK__ ]' >/dev/null 2>&1; then echo "@@sock yes"; else echo "@@sock no"; fi
+  echo "@@writable no"
+fi
 systemctl is-active nightgrid-node.service 2>/dev/null | sed 's/^/@@unit /'
 "#;
 
@@ -188,6 +198,9 @@ pub struct Probe {
     pub writable: bool,
     /// Listed in the node's group (maybe not yet in this login's groups).
     pub member: bool,
+    /// The socket's folder exists but this login can't look inside it
+    /// (it isn't in the node's group yet), so `sock` can't be trusted.
+    pub hidden: bool,
     /// `systemctl is-active` for the service.
     pub unit: String,
 }
@@ -206,6 +219,7 @@ pub fn parse_probe(out: &str) -> Probe {
             "sock" => p.sock = yes,
             "writable" => p.writable = yes,
             "member" => p.member = yes,
+            "hidden" => p.hidden = yes,
             "unit" => p.unit = v.trim().into(),
             _ => {}
         }
@@ -226,7 +240,15 @@ pub enum Route {
 /// What the probe says: `Ok(route)`, or why the node can't be used.
 pub fn route(p: &Probe) -> Result<Route, Absence> {
     if !p.sock {
-        return Err(if p.bin { Absence::NotRunning } else { Absence::NotInstalled });
+        if !p.bin {
+            return Err(Absence::NotInstalled);
+        }
+        // Running (or not) behind a folder this login can't see into:
+        // members go through `sg`, others need the group first.
+        if p.hidden && p.unit == "active" {
+            return if p.member { Ok(Route::Sg) } else { Err(Absence::NoAccess) };
+        }
+        return Err(Absence::NotRunning);
     }
     if p.writable {
         Ok(Route::Socket)
@@ -361,6 +383,43 @@ mod tests {
         assert_eq!(route(&Probe { member: false, ..p.clone() }), Err(Absence::NoAccess));
         assert_eq!(route(&Probe { sock: false, ..p.clone() }), Err(Absence::NotRunning));
         assert_eq!(route(&Probe::default()), Err(Absence::NotInstalled));
+        // A fresh install: the service runs, but this login predates the
+        // group and can't see into the 0750 runtime folder (RN102).
+        let hidden = Probe { sock: false, hidden: true, ..p.clone() };
+        assert_eq!(route(&hidden), Ok(Route::Sg));
+        assert_eq!(route(&Probe { member: false, ..hidden.clone() }), Err(Absence::NoAccess));
+        assert_eq!(route(&Probe { unit: "failed".into(), ..hidden }), Err(Absence::NotRunning));
+        assert!(parse_probe("@@bin yes\n@@hidden yes\n@@sock no\n").hidden);
+    }
+
+    /// The probe looks through `sg` when the socket's folder is closed to
+    /// this login, and says the folder is hidden when it can't.
+    #[cfg(unix)]
+    #[test]
+    fn probe_sees_past_a_closed_folder() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("ng-probe-{}", std::process::id()));
+        let run = dir.join("run");
+        std::fs::create_dir_all(&run).unwrap();
+        let sock = run.join("node.sock");
+        let _l = std::os::unix::net::UnixListener::bind(&sock).unwrap();
+        let script = PROBE.replace("__SOCK__", sock.to_str().unwrap()).replace("__GROUP__", "ng-no-such-group");
+        let probe = || {
+            let out = std::process::Command::new("sh").arg("-c").arg(&script).output().unwrap();
+            parse_probe(&String::from_utf8_lossy(&out.stdout))
+        };
+        let open = probe();
+        assert!(open.sock && !open.hidden);
+        // Root reads through any mode, so only check the closed case as a user.
+        let root =
+            std::process::Command::new("id").arg("-u").output().map(|o| o.stdout.starts_with(b"0\n")).unwrap_or(true);
+        if !root {
+            std::fs::set_permissions(&run, std::fs::Permissions::from_mode(0o600)).unwrap();
+            let closed = probe();
+            std::fs::set_permissions(&run, std::fs::Permissions::from_mode(0o755)).unwrap();
+            assert!(!closed.sock && closed.hidden && !closed.member && !closed.writable);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

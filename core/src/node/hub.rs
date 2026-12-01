@@ -103,9 +103,19 @@ impl NodePart {
 /// What the app finds about the hub on a host. One read-only script.
 pub const PROBE: &str = r#"u=$(id -un 2>/dev/null)
 command -v nightgrid-hub >/dev/null 2>&1 && echo "@@bin yes" || echo "@@bin no"
-[ -S __SOCK__ ] && echo "@@sock yes" || echo "@@sock no"
-[ -w __SOCK__ ] && echo "@@writable yes" || echo "@@writable no"
-getent group __GROUP__ 2>/dev/null | cut -d: -f4 | tr ',' '\n' | grep -qx "$u" && echo "@@member yes" || echo "@@member no"
+m=no
+getent group __GROUP__ 2>/dev/null | cut -d: -f4 | tr ',' '\n' | grep -qx "$u" && m=yes
+echo "@@member $m"
+d=$(dirname __SOCK__)
+if [ -S __SOCK__ ]; then
+  echo "@@sock yes"
+  [ -w __SOCK__ ] && echo "@@writable yes" || echo "@@writable no"
+else
+  # The runtime folder is 0750: a login that predates its group can't see in.
+  [ -d "$d" ] && [ ! -x "$d" ] && echo "@@hidden yes"
+  if [ "$m" = yes ] && sg __GROUP__ -c '[ -S __SOCK__ ]' >/dev/null 2>&1; then echo "@@sock yes"; else echo "@@sock no"; fi
+  echo "@@writable no"
+fi
 echo "@@unit $(systemctl is-active nightgrid-hub.service 2>/dev/null)"
 echo "@@collect $(systemctl is-active nightgrid-hub-collect.service 2>/dev/null)"
 nightgrid-hub version 2>/dev/null | sed 's/^nightgrid-hub /@@version /'
