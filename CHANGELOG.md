@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
+## [Unreleased]
+
+### Fixed
+- **Smooth on Linux with NVIDIA.** Nightgrid no longer turns WebKitGTK's fast GPU renderer off on current NVIDIA drivers (the open kernel module, or 555 and newer), which made the window very laggy on KDE Plasma and other Wayland desktops. **Settings → Appearance → Linux rendering** lets you pick Auto, GPU, Compatible or Software if your driver needs something else, and on the slower paths the scanline overlay stops moving so the whole window isn't redrawn every frame.
+
 ## [1.28.3] "Quantum Shard" - 2026-12-01
 
 ### Fixed
@@ -19,7 +24,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Nightgrid Node on 32-bit hosts.** Fleet → Node now offers **Install** (and **Make a hub**) on armv7 hosts such as an ARM NAS (ReadyNAS RN102 and friends), on armv6 (Raspberry Pi 1 and Zero) and on old i686 PCs, using the 32-bit builds Node has shipped since 0.28. Nightgrid reads which build fits each CPU from the release's own manifest (checked against its checksums) and still verifies the binary before uploading it. A CPU with no build at all still says "no build for …".
 
 ### Fixed
-- **Smooth on Linux with NVIDIA.** Nightgrid no longer turns WebKitGTK's fast GPU renderer off on current NVIDIA drivers (the open kernel module, or 555 and newer), which made the window very laggy on KDE Plasma and other Wayland desktops. **Settings → Appearance → Linux rendering** lets you pick Auto, GPU, Compatible or Software if your driver needs something else, and on the slower paths the scanline overlay stops moving so the whole window isn't redrawn every frame.
 - **Alerts list is readable again.** Each active alert's kind, host or container and full message now get the whole row width (wrapping to a few lines instead of cutting off at "NEW ERRO…"), with its buttons on a line of their own below, so several similar log errors are easy to tell apart.
 
 ## [1.28.0] "Rusted Alley" - 2026-11-30
