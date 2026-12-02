@@ -96,7 +96,7 @@
     >
       <span class="code">CFG</span>{#if !collapsed}<span class="name">Settings</span>{/if}
     </button>
-    {#if !collapsed}<span class="bar"><Barcode seed="rail" bars={16} /></span>{/if}
+    {#if !collapsed}<span class="bar"><Barcode seed={`NG-${version}`} bars={16} /></span>{/if}
     <button
       type="button"
       class="collapse"

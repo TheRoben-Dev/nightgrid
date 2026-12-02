@@ -32,8 +32,16 @@ describe("themes", () => {
     }
   });
 
-  it("four schemes, the fourth is custom", () => {
-    expect(THEME_IDS).toEqual(["nightgrid", "ice", "bloodline", "custom"]);
+  it("four built-in schemes plus the extra DOSSIER, custom last", () => {
+    expect(THEME_IDS).toEqual(["nightgrid", "ice", "bloodline", "dossier", "custom"]);
+    expect(THEMES.dossier.component).toBe("dossier");
+  });
+
+  it("dossier: no cyan anywhere in its palette", () => {
+    for (const [k, v] of Object.entries(THEMES.dossier.tokens)) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16));
+      expect(g > r + 40 && b > r + 40, `${k} ${v} reads as cyan`).toBe(false);
+    }
   });
 });
 
@@ -57,7 +65,8 @@ describe("custom theme swatches", () => {
   });
 
   it("each built-in scheme is reachable as a starting point", () => {
-    for (const id of THEME_IDS) {
+    // Extra (store) themes have their own type and frames; they aren't custom starting points.
+    for (const id of THEME_IDS.filter((t) => !THEMES[t].component)) {
       const t = THEMES[id].tokens;
       expect(resolveCustom({ ...t })).toEqual(t);
     }

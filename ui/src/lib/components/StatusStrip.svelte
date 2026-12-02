@@ -13,7 +13,10 @@
 
   let now = $state(new Date());
   onMount(() => {
-    const t = setInterval(() => (now = new Date()), 1000);
+    // A hidden window doesn't tick (the clock catches up when it's shown).
+    const t = setInterval(() => {
+      if (!document.hidden) now = new Date();
+    }, 1000);
     return () => clearInterval(t);
   });
 
@@ -43,7 +46,7 @@
     {keychainOk ? "OK" : "N/A"}
   </span>
   <span class="cell"><span class="k">DB</span> v{info?.schemaVersion ?? "-"}</span>
-  <span class="spacer"><Barcode seed="strip" bars={56} /></span>
+  <span class="spacer"><Barcode seed={info ? `NG-${info.version}-${info.os}-${info.arch}-DB${info.schemaVersion}` : "strip"} bars={56} /></span>
   <span class="cell micro">{info ? `${info.os.toUpperCase()}/${info.arch.toUpperCase()}` : "BOOT"}</span>
   <time class="cell clock">{clock}</time>
 </footer>

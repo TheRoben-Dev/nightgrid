@@ -43,4 +43,9 @@
   .muted {
     color: var(--line);
   }
+  /* DOSSIER: barcodes are records, printed in paper. */
+  :global(:root[data-theme="dossier"]) .barcode {
+    color: var(--text-1);
+    opacity: 0.75;
+  }
 </style>

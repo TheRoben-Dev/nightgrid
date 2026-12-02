@@ -23,6 +23,7 @@
 <section class="panel" data-guide={guide}>
   <span class="bracket tl" aria-hidden="true"></span>
   <span class="bracket br" aria-hidden="true"></span>
+  <span class="xh" aria-hidden="true"></span>
   <header>
     <h2 class="label">
       <span class="prefix" aria-hidden="true">{prefix}</span>
@@ -120,5 +121,62 @@
     padding: 12px;
     flex: 1;
     min-height: 0;
+  }
+
+  /* DOSSIER (D-212): hairline frame, + at each outer corner, indexed head
+     ("01  TITLE ———"), no glow or tint. */
+  .xh {
+    display: none;
+  }
+  :global(:root[data-theme="dossier"]) .panel {
+    background: color-mix(in srgb, var(--bg-1) 94%, transparent);
+    counter-increment: ngd-sec;
+  }
+  :global(:root[data-theme="dossier"]) .panel:focus-within {
+    border-color: var(--paper-3);
+  }
+  :global(:root[data-theme="dossier"]) .bracket {
+    display: none;
+  }
+  :global(:root[data-theme="dossier"]) .xh {
+    display: block;
+    position: absolute;
+    inset: -5px;
+    pointer-events: none;
+    background: var(--xh);
+    background-repeat: no-repeat;
+  }
+  :global(:root[data-theme="dossier"]) .panel:focus-within > .xh {
+    --xh-c: var(--text-0);
+  }
+  :global(:root[data-theme="dossier"]) header {
+    border-bottom: 0;
+    background-image: none;
+    padding: 10px 12px 4px;
+  }
+  :global(:root[data-theme="dossier"]) h2 {
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+  }
+  :global(:root[data-theme="dossier"]) h2::after {
+    content: "";
+    flex: 1;
+    min-width: 16px;
+    height: 1px;
+    background: var(--line);
+  }
+  :global(:root[data-theme="dossier"]) .prefix {
+    font-size: 0;
+  }
+  :global(:root[data-theme="dossier"]) .prefix::before {
+    content: counter(ngd-sec, decimal-leading-zero);
+    font-size: var(--fs-xs);
+    color: var(--text-1);
+    letter-spacing: 0.2em;
+  }
+  :global(:root[data-theme="dossier"]) .hex {
+    color: var(--paper-3);
+    letter-spacing: 0.2em;
   }
 </style>

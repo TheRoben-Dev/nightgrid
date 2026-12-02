@@ -12,6 +12,7 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/backdrop.css";
+import "./styles/dossier.css";
 
 import { mount } from "svelte";
 import App from "./App.svelte";

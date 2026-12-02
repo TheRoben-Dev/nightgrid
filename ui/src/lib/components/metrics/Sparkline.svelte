@@ -24,6 +24,8 @@
       .map((v, i) => `${(x0 + i * step).toFixed(2)},${(height - (Math.min(v, top) / top) * (height - 2) - 1).toFixed(2)}`)
       .join(" ");
   });
+  /** The newest point: DOSSIER marks "now" with a square. */
+  const last = $derived(pts ? pts.slice(pts.lastIndexOf(" ") + 1).split(",").map(Number) : null);
   const area = $derived(pts ? `${pts.split(" ")[0].split(",")[0]},${height} ${pts} ${W},${height}` : "");
   let drawn = $state(false);
   $effect(() => {
@@ -52,6 +54,7 @@
     <polygon points={area} fill="url(#{gid})" />
     <polyline points={pts} fill="none" stroke={color} stroke-width="1.2" vector-effect="non-scaling-stroke" />
   {/if}
+  {#if last}<line class="now" x1={last[0]} y1={last[1]} x2={last[0]} y2={last[1]} stroke={color} vector-effect="non-scaling-stroke" />{/if}
 </svg>
 
 <style>
@@ -74,5 +77,23 @@
   }
   :global(:root[data-effects="off"]) polyline {
     filter: none;
+  }
+  /* DOSSIER: a single 1 px trace, no fill or glow, a square for "now". */
+  .now {
+    display: none;
+  }
+  :global(:root[data-theme="dossier"]) polygon {
+    display: none;
+  }
+  :global(:root[data-theme="dossier"]) polyline {
+    filter: none;
+    stroke: var(--text-0);
+    stroke-width: 1px;
+  }
+  :global(:root[data-theme="dossier"]) .now {
+    display: inline;
+    stroke: var(--text-0);
+    stroke-width: 4px;
+    stroke-linecap: square;
   }
 </style>

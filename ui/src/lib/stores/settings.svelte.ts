@@ -21,7 +21,16 @@ class SettingsStore {
 
   get themeId(): ThemeId {
     if (this.value.theme === "plain") return "custom";
-    return isThemeId(this.value.theme) ? this.value.theme : "nightgrid";
+    if (!isThemeId(this.value.theme)) return "nightgrid";
+    // An extra theme whose store component was removed or turned off falls back.
+    const c = THEMES[this.value.theme].component;
+    return c && !this.on(c) ? "nightgrid" : this.value.theme;
+  }
+
+  /** Themes that can be picked right now (extra themes need their component). */
+  themeAvailable(id: ThemeId): boolean {
+    const c = THEMES[id].component;
+    return !c || this.on(c);
   }
 
   /** "plain" was the old 4th scheme; it keeps effects off until another scheme is picked. */

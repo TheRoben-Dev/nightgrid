@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
+## [Unreleased]
+
+### Added
+- **DOSSIER, an extra theme.** A calm ink-and-paper look for the whole app: neutral blacks and paper whites, one signal red kept for the few things that matter in a view, titles and host names set in Instrument Serif, data and caps labels in JetBrains Mono, body text in Inter. Panels become 1 px hairline frames with a + at each corner and get numbered (01, 02, …) with a rule to the edge; free space and disabled controls are hatched; sparklines are single 1 px traces with a square for "now"; host tiles show temperature (or CPU) on a ring gauge with degree ticks; barcodes are printed from real data (version, platform, schema). A dot-matrix sphere struck by a light beam sits behind the views, with a leader line pointing at your node and alert counts. The glitch decode, layout and shortcuts stay as they are. Motion is kept small: one blinking live dot, one slowly drifting red ray, and nothing runs while the window is hidden or effects are reduced. It's a store component: **Settings → Appearance → Theme → Install from store**, or Settings → STORE → Extras. The three fonts are bundled (SIL Open Font License), so it works offline.
+
 ## [1.28.3] "Quantum Shard" - 2026-12-01
 
 ### Fixed

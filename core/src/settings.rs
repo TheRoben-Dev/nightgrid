@@ -8,7 +8,7 @@ use crate::{Error, Result};
 const KEY: &str = "app";
 
 /// Theme ids. `plain` is the old fourth theme, read as `custom`.
-pub const THEMES: &[&str] = &["nightgrid", "ice", "bloodline", "custom", "plain"];
+pub const THEMES: &[&str] = &["nightgrid", "ice", "bloodline", "dossier", "custom", "plain"];
 /// Colour tokens the custom theme may set.
 pub const THEME_TOKENS: &[&str] =
     &["bg-0", "bg-1", "bg-2", "line", "text-0", "text-1", "accent", "cyan", "magenta", "danger", "ok", "warn", "mint"];
@@ -200,6 +200,7 @@ pub const FEATURES: &[&str] = &[
     "notes",
     "drift",
     "sound",
+    "dossier",
 ];
 
 pub const STATUS_BINDS: &[&str] = &["lan", "tailscale", "all"];
