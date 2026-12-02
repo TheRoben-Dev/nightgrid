@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NodeView } from "./api";
-import { capsText, installAction, newer, roleOf, spanText, stateTone, syncText, unsupportedArch } from "./node";
+import { assetArch, capsText, installAction, newer, roleOf, spanText, stateTone, syncText, unsupportedArch } from "./node";
 import type { NodeSetup } from "./api";
 
 const view = (over: Partial<NodeView>): NodeView =>
@@ -34,18 +34,35 @@ describe("node", () => {
   });
 
   it("offers the right action", () => {
-    const rel = { tag: "v0.24.0", published: "", assets: [] };
+    const rel = { tag: "v0.24.0", published: "", assets: [], uname: {} };
     expect(installAction(view({ state: "notInstalled", version: null }), rel)).toBe("Install");
     expect(installAction(view({ state: "noAccess" }), rel)).toBe("Fix access");
     expect(installAction(view({}), rel)).toBe("Update");
     expect(installAction(view({ version: "0.24.0" }), rel)).toBeNull();
     expect(installAction(view({}), null)).toBeNull();
     expect(installAction(view({ state: "off" }), rel)).toBeNull();
-    // A NAS on 32-bit ARM has no build: no Install button.
-    expect(installAction(view({ state: "notInstalled", version: null, arch: "armv7l" }), rel)).toBeNull();
-    expect(unsupportedArch(view({ arch: "armv7l" }))).toBe("armv7l");
+    // 32-bit hosts (a NAS on armv7, a Pi Zero, an old PC) have builds since node 0.28.0.
+    for (const arch of ["armv7l", "armv6l", "i686"])
+      expect(installAction(view({ state: "notInstalled", version: null, arch }), rel)).toBe("Install");
+    // A truly unknown CPU still has none: no Install button.
+    expect(installAction(view({ state: "notInstalled", version: null, arch: "mips" }), rel)).toBeNull();
+    expect(unsupportedArch(view({ arch: "mips" }))).toBe("mips");
+    expect(unsupportedArch(view({ arch: "armv7l" }))).toBeNull();
     expect(unsupportedArch(view({ arch: "aarch64" }))).toBeNull();
     expect(unsupportedArch(view({ arch: "" }))).toBeNull();
+  });
+
+  it("maps uname to a build, preferring the release manifest", () => {
+    expect(assetArch("armv8l")).toBe("armv7");
+    expect(assetArch("i586\n")).toBe("i686");
+    expect(assetArch("mips")).toBeNull();
+    const rel = { uname: { riscv64: "riscv64", x86_64: "x86_64", armv7l: "armv7" } };
+    expect(assetArch("riscv64", rel)).toBe("riscv64");
+    expect(assetArch("amd64", rel)).toBe("x86_64");
+    // The table only fills in arches the release actually builds.
+    expect(assetArch("i686", rel)).toBeNull();
+    expect(unsupportedArch(view({ arch: "riscv64" }), rel)).toBeNull();
+    expect(assetArch("toString")).toBeNull();
   });
 
   it("describes syncs, spans and caps", () => {
@@ -66,5 +83,10 @@ describe("node", () => {
     expect(roleOf(view({ hostId: 3 }), setup("other"), hub)).toBe("otherHub");
     expect(roleOf(view({ hostId: 4 }), setup(null), hub)).toBe("direct");
     expect(roleOf(view({ hostId: 5, state: "notInstalled" }), undefined, null)).toBe("none");
+    // The member's own answer missing for a moment: the hub's list decides.
+    const withMembers = { ...hub, memberIds: ["abcdef0123456789"] };
+    expect(roleOf(view({ hostId: 6 }), { nodeId: "abcdef0123456789", link: null } as unknown as NodeSetup, withMembers)).toBe("member");
+    expect(roleOf({ ...view({ hostId: 7 }), nodeId: "abcdef01" }, undefined, withMembers)).toBe("member");
+    expect(roleOf({ ...view({ hostId: 8 }), nodeId: "99999999" }, undefined, withMembers)).toBe("direct");
   });
 });

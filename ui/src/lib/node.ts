@@ -46,18 +46,34 @@ export function newer(a: string, b: string): boolean {
   return false;
 }
 
-/** Node is built for these `uname -m` names only. */
-const BUILT_FOR = ["x86_64", "amd64", "aarch64", "arm64"];
+/** `uname -m` → Node build, as in node 0.28.0+ releases (spec 0022). A release's own manifest map wins. */
+const BUILT_FOR: Record<string, string> = {
+  x86_64: "x86_64", amd64: "x86_64",
+  aarch64: "aarch64", arm64: "aarch64",
+  armv7l: "armv7", armv7: "armv7", armv7hl: "armv7", armv8l: "armv7",
+  armv6l: "armv6", armv6: "armv6",
+  i386: "i686", i486: "i686", i586: "i686", i686: "i686", x86: "i686",
+};
 
-/** The host's CPU has no Node build ("armv7l" on many NAS boxes), or null when it has one or isn't known yet. */
-export function unsupportedArch(v: Pick<NodeView, "arch">): string | null {
+/** The Node build for a host's `uname -m` (mirrors core's `Release::asset_arch`), or null when there's none. */
+export function assetArch(unameM: string, release?: Pick<Release, "uname"> | null): string | null {
+  const a = unameM.trim();
+  const map = release?.uname ?? {};
+  const built = new Set(Object.values(map));
+  if (Object.hasOwn(map, a)) return map[a] ?? null;
+  const fallback = Object.hasOwn(BUILT_FOR, a) ? BUILT_FOR[a] : null;
+  return fallback && (built.size === 0 || built.has(fallback)) ? fallback : null;
+}
+
+/** The host's CPU has no Node build (say "mips"), or null when it has one or isn't known yet. */
+export function unsupportedArch(v: Pick<NodeView, "arch">, release?: Pick<Release, "uname"> | null): string | null {
   const a = v.arch.trim();
-  return a && !BUILT_FOR.includes(a) ? a : null;
+  return a && !assetArch(a, release) ? a : null;
 }
 
 /** The install button's label for this host, or null when there's nothing to do. */
 export function installAction(v: NodeView, release: Release | null): "Install" | "Update" | "Fix access" | null {
-  if (v.state === "notInstalled") return unsupportedArch(v) ? null : "Install";
+  if (v.state === "notInstalled") return unsupportedArch(v, release) ? null : "Install";
   if (v.state === "noAccess") return "Fix access";
   if (v.state === "incompatible" || v.state === "notRunning") return "Update";
   if (v.state === "ready" && release && v.version && newer(release.tag, v.version)) return "Update";
@@ -126,11 +142,21 @@ export const ROLE_TEXT: Record<NodeRole, string> = {
   none: "–",
 };
 
+/** The hub as the Node view knows it: its host, id and the node ids it pulls. */
+export type HubInfo = { hostId: number; hubId: string; memberIds?: readonly string[] };
+
 /** A host's part in the network: the hub, a member of it, or synced directly. */
-export function roleOf(v: Pick<NodeView, "hostId" | "state">, setup: NodeSetup | undefined, hub: { hostId: number; hubId: string } | null): NodeRole {
+export function roleOf(v: Pick<NodeView, "hostId" | "state"> & { nodeId?: string | null }, setup: NodeSetup | undefined, hub: HubInfo | null): NodeRole {
   if (hub && v.hostId === hub.hostId) return "hub";
   const named = setup?.link?.hubId;
   if (named) return hub && named === hub.hubId ? "member" : "otherHub";
+  // The member's own answer can be missing for a moment (its node was busy,
+  // or a read failed): the hub's member list says it all the same.
+  if (hub?.memberIds?.length) {
+    const full = setup?.nodeId;
+    const short = v.nodeId;
+    if (hub.memberIds.some((id) => (full && id === full) || (short && short.length >= 8 && id.startsWith(short)))) return "member";
+  }
   return v.state === "ready" ? "direct" : "none";
 }
 

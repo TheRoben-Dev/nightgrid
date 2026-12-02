@@ -26,6 +26,9 @@ pub struct Release {
     pub tag: String,
     pub published: String,
     pub assets: Vec<Asset>,
+    /// `uname -m` → asset arch from the release's `manifest.json` (node
+    /// 0.28.0+, spec 0022 §2); empty for older releases, which use [`arch`].
+    pub uname: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -44,6 +47,40 @@ impl Release {
     pub fn asset(&self, name: &str) -> Option<&Asset> {
         self.assets.iter().find(|a| a.name == name)
     }
+
+    /// The asset arch for a host's `uname -m`: the manifest's map when the
+    /// release has one, else the built-in table.
+    pub fn asset_arch(&self, uname_m: &str) -> Option<String> {
+        let u = uname_m.trim();
+        match self.uname.get(u) {
+            Some(a) if valid_arch(a) => Some(a.clone()),
+            _ if !self.uname.is_empty() && !u.is_empty() => {
+                arch(u).map(str::to_owned).filter(|a| self.uname.values().any(|v| v == a))
+            }
+            _ => arch(u).map(str::to_owned),
+        }
+    }
+}
+
+/// An asset arch is a short plain token (it ends up in a file name).
+fn valid_arch(a: &str) -> bool {
+    !a.is_empty() && a.len() <= 16 && a.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
+/// The `uname` map from a release's `manifest.json`. Unknown fields are
+/// ignored; entries that aren't plain arch tokens are dropped.
+pub fn parse_manifest_uname(json: &str) -> Result<std::collections::BTreeMap<String, String>, String> {
+    #[derive(Deserialize)]
+    struct Manifest {
+        manifest: u32,
+        #[serde(default)]
+        uname: std::collections::BTreeMap<String, String>,
+    }
+    let m: Manifest = serde_json::from_str(json).map_err(|e| format!("unexpected manifest.json: {e}"))?;
+    if m.manifest != 1 {
+        return Err(format!("manifest.json version {} isn't known", m.manifest));
+    }
+    Ok(m.uname.into_iter().filter(|(_, a)| valid_arch(a)).collect())
 }
 
 /// Reads GitHub's release JSON.
@@ -66,14 +103,21 @@ pub fn parse_release(json: &str) -> Result<Release, String> {
         tag: gh.tag_name,
         published: gh.published_at.unwrap_or_default(),
         assets: gh.assets.into_iter().map(|a| Asset { name: a.name, url: a.browser_download_url }).collect(),
+        uname: Default::default(),
     })
 }
 
 /// The node's name for `uname -m`; `None` when it has no build for it.
+/// Matches node 0.28.0+ releases (spec 0022 §1); a release's own
+/// `manifest.json` map wins over this (see [`Release::asset_arch`]).
+/// `armv8l` is a 32-bit userland on an ARMv8 CPU, so it gets `armv7`.
 pub fn arch(uname_m: &str) -> Option<&'static str> {
     match uname_m.trim() {
         "x86_64" | "amd64" => Some("x86_64"),
         "aarch64" | "arm64" => Some("aarch64"),
+        "armv7l" | "armv7" | "armv7hl" | "armv8l" => Some("armv7"),
+        "armv6l" | "armv6" => Some("armv6"),
+        "i386" | "i486" | "i586" | "i686" | "x86" => Some("i686"),
         _ => None,
     }
 }
@@ -125,9 +169,19 @@ pub const PROBE: &str = r#"u=$(id -un 2>/dev/null)
 echo "@@user $u"
 echo "@@arch $(uname -m 2>/dev/null)"
 command -v nightgrid-node >/dev/null 2>&1 && echo "@@bin yes" || echo "@@bin no"
-[ -S __SOCK__ ] && echo "@@sock yes" || echo "@@sock no"
-[ -w __SOCK__ ] && echo "@@writable yes" || echo "@@writable no"
-getent group __GROUP__ 2>/dev/null | cut -d: -f4 | tr ',' '\n' | grep -qx "$u" && echo "@@member yes" || echo "@@member no"
+m=no
+getent group __GROUP__ 2>/dev/null | cut -d: -f4 | tr ',' '\n' | grep -qx "$u" && m=yes
+echo "@@member $m"
+d=$(dirname __SOCK__)
+if [ -S __SOCK__ ]; then
+  echo "@@sock yes"
+  [ -w __SOCK__ ] && echo "@@writable yes" || echo "@@writable no"
+else
+  # The runtime folder is 0750: a login that predates its group can't see in.
+  [ -d "$d" ] && [ ! -x "$d" ] && echo "@@hidden yes"
+  if [ "$m" = yes ] && sg __GROUP__ -c '[ -S __SOCK__ ]' >/dev/null 2>&1; then echo "@@sock yes"; else echo "@@sock no"; fi
+  echo "@@writable no"
+fi
 systemctl is-active nightgrid-node.service 2>/dev/null | sed 's/^/@@unit /'
 "#;
 
@@ -144,6 +198,9 @@ pub struct Probe {
     pub writable: bool,
     /// Listed in the node's group (maybe not yet in this login's groups).
     pub member: bool,
+    /// The socket's folder exists but this login can't look inside it
+    /// (it isn't in the node's group yet), so `sock` can't be trusted.
+    pub hidden: bool,
     /// `systemctl is-active` for the service.
     pub unit: String,
 }
@@ -162,6 +219,7 @@ pub fn parse_probe(out: &str) -> Probe {
             "sock" => p.sock = yes,
             "writable" => p.writable = yes,
             "member" => p.member = yes,
+            "hidden" => p.hidden = yes,
             "unit" => p.unit = v.trim().into(),
             _ => {}
         }
@@ -182,7 +240,15 @@ pub enum Route {
 /// What the probe says: `Ok(route)`, or why the node can't be used.
 pub fn route(p: &Probe) -> Result<Route, Absence> {
     if !p.sock {
-        return Err(if p.bin { Absence::NotRunning } else { Absence::NotInstalled });
+        if !p.bin {
+            return Err(Absence::NotInstalled);
+        }
+        // Running (or not) behind a folder this login can't see into:
+        // members go through `sg`, others need the group first.
+        if p.hidden && p.unit == "active" {
+            return if p.member { Ok(Route::Sg) } else { Err(Absence::NoAccess) };
+        }
+        return Err(Absence::NotRunning);
     }
     if p.writable {
         Ok(Route::Socket)
@@ -256,6 +322,30 @@ mod tests {
     use super::*;
 
     #[test]
+    fn manifest_uname_map() {
+        let m = parse_manifest_uname(
+            r#"{"manifest":1,"version":"0.28.0","programs":{},"extra":true,
+                "uname":{"armv7l":"armv7","x86_64":"x86_64","riscv64":"riscv64","evil":"../x"}}"#,
+        )
+        .unwrap();
+        assert_eq!(m.get("riscv64").map(String::as_str), Some("riscv64"));
+        assert!(!m.contains_key("evil"));
+        assert!(parse_manifest_uname(r#"{"manifest":2}"#).is_err());
+        let mut r = parse_release(r#"{"tag_name":"v0.28.0"}"#).unwrap();
+        // No manifest: built-in table.
+        assert_eq!(r.asset_arch("armv6l").as_deref(), Some("armv6"));
+        assert_eq!(r.asset_arch("mips"), None);
+        r.uname = m;
+        // Manifest wins, and can add arches the table doesn't know.
+        assert_eq!(r.asset_arch("riscv64").as_deref(), Some("riscv64"));
+        assert_eq!(r.asset_arch("armv7l\n").as_deref(), Some("armv7"));
+        // Table fallback only for arches the release actually builds.
+        assert_eq!(r.asset_arch("amd64").as_deref(), Some("x86_64"));
+        assert_eq!(r.asset_arch("i686"), None);
+        assert_eq!(r.asset_arch("mips"), None);
+    }
+
+    #[test]
     fn release_assets_and_checksums() {
         let r = parse_release(
             r#"{"tag_name":"v0.23.0","published_at":"2026-11-16T10:00:00Z","assets":[
@@ -266,7 +356,11 @@ mod tests {
         assert_eq!(r.version(), "0.23.0");
         let name = asset_name(&r.tag, arch("x86_64\n").unwrap());
         assert!(r.asset(&name).is_some());
-        assert_eq!(arch("armv7l"), None);
+        assert_eq!(arch("armv7l"), Some("armv7"));
+        assert_eq!(arch("armv8l"), Some("armv7"));
+        assert_eq!(arch("armv6l"), Some("armv6"));
+        assert_eq!(arch("i586"), Some("i686"));
+        assert_eq!(arch("mips"), None);
         assert_eq!(arch("arm64"), Some("aarch64"));
         let bin = b"\x7fELF fake";
         let sums = format!("{}  {name}\n{}  other\n", sha256_hex(bin), "0".repeat(64));
@@ -289,6 +383,43 @@ mod tests {
         assert_eq!(route(&Probe { member: false, ..p.clone() }), Err(Absence::NoAccess));
         assert_eq!(route(&Probe { sock: false, ..p.clone() }), Err(Absence::NotRunning));
         assert_eq!(route(&Probe::default()), Err(Absence::NotInstalled));
+        // A fresh install: the service runs, but this login predates the
+        // group and can't see into the 0750 runtime folder (RN102).
+        let hidden = Probe { sock: false, hidden: true, ..p.clone() };
+        assert_eq!(route(&hidden), Ok(Route::Sg));
+        assert_eq!(route(&Probe { member: false, ..hidden.clone() }), Err(Absence::NoAccess));
+        assert_eq!(route(&Probe { unit: "failed".into(), ..hidden }), Err(Absence::NotRunning));
+        assert!(parse_probe("@@bin yes\n@@hidden yes\n@@sock no\n").hidden);
+    }
+
+    /// The probe looks through `sg` when the socket's folder is closed to
+    /// this login, and says the folder is hidden when it can't.
+    #[cfg(unix)]
+    #[test]
+    fn probe_sees_past_a_closed_folder() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("ng-probe-{}", std::process::id()));
+        let run = dir.join("run");
+        std::fs::create_dir_all(&run).unwrap();
+        let sock = run.join("node.sock");
+        let _l = std::os::unix::net::UnixListener::bind(&sock).unwrap();
+        let script = PROBE.replace("__SOCK__", sock.to_str().unwrap()).replace("__GROUP__", "ng-no-such-group");
+        let probe = || {
+            let out = std::process::Command::new("sh").arg("-c").arg(&script).output().unwrap();
+            parse_probe(&String::from_utf8_lossy(&out.stdout))
+        };
+        let open = probe();
+        assert!(open.sock && !open.hidden);
+        // Root reads through any mode, so only check the closed case as a user.
+        let root =
+            std::process::Command::new("id").arg("-u").output().map(|o| o.stdout.starts_with(b"0\n")).unwrap_or(true);
+        if !root {
+            std::fs::set_permissions(&run, std::fs::Permissions::from_mode(0o600)).unwrap();
+            let closed = probe();
+            std::fs::set_permissions(&run, std::fs::Permissions::from_mode(0o755)).unwrap();
+            assert!(!closed.sock && closed.hidden && !closed.member && !closed.writable);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

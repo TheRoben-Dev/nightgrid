@@ -2,7 +2,21 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
-## [Unreleased]
+## [1.28.3] "Quantum Shard" - 2026-12-01
+
+### Fixed
+- **Node right after installing on an older NAS.** A freshly installed node (seen on a ReadyNAS RN102) showed "installed, not running" next to "its service is active". The service was fine: the SSH login that installed it isn't in the node's group until it logs in again, so it couldn't see into the node's folder and Nightgrid took the missing socket for a stopped service. Nightgrid now looks through the group (`sg`) right away and connects, and if it really can't reach the socket it says why instead of calling a running service stopped. The hub gets the same check.
+- **Hub members no longer flip to "direct".** Fleet → Node could show a member as "direct" while the hub card listed it as pulled a minute ago, whenever that member's node was busy or a read failed during the refresh. The role now also follows the hub's own member list, Nightgrid waits a moment for a node that's still connecting, and a failed read is shown as a note instead of silently looking unlinked.
+
+## [1.28.2] "Amber Mosaic" - 2026-12-01
+
+### Fixed
+- **A host's own `/` is no longer shown as shared.** Fleet → Disks could say a NAS's small system root was "Also mounted on" other machines over the network, because an SMB share name (or an NFS export on a volume Nightgrid hadn't sampled) always "fits inside" `/`. Those clients' shares were then counted on the NAS's root instead of where they live, which could also hide their FILLING UP and DISK FULL alerts. A share now only ties to another host's root when it reports root's own size and usage; otherwise it ties to the real data volume, or stays counted where it's mounted.
+
+## [1.28.1] "Molten Signal" - 2026-12-01
+
+### Changed
+- **Nightgrid Node on 32-bit hosts.** Fleet → Node now offers **Install** (and **Make a hub**) on armv7 hosts such as an ARM NAS (ReadyNAS RN102 and friends), on armv6 (Raspberry Pi 1 and Zero) and on old i686 PCs, using the 32-bit builds Node has shipped since 0.28. Nightgrid reads which build fits each CPU from the release's own manifest (checked against its checksums) and still verifies the binary before uploading it. A CPU with no build at all still says "no build for …".
 
 ### Fixed
 - **Smooth on Linux with NVIDIA.** Nightgrid no longer turns WebKitGTK's fast GPU renderer off on current NVIDIA drivers (the open kernel module, or 555 and newer), which made the window very laggy on KDE Plasma and other Wayland desktops. **Settings → Appearance → Linux rendering** lets you pick Auto, GPU, Compatible or Software if your driver needs something else, and on the slower paths the scanline overlay stops moving so the whole window isn't redrawn every frame.

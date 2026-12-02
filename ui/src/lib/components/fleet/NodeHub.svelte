@@ -23,7 +23,7 @@
   const isClient = (id: number) => hosts.hosts.find((h) => h.id === id)?.role === "client";
 
   const hubSetup = $derived(Object.values(setups).find((s) => s.hub));
-  const hub = $derived(hubSetup?.hub?.overview ? { hostId: hubSetup.hostId, hubId: hubSetup.hub.overview.hubId } : null);
+  const hub = $derived(hubSetup?.hub?.overview ? { hostId: hubSetup.hostId, hubId: hubSetup.hub.overview.hubId, memberIds: hubSetup.hub.overview.members.map((m) => m.id) } : null);
   const servers = $derived(views.filter((v) => v.state === "ready" && !isClient(v.hostId)));
   /** Hosts whose node can be a hub or a member (Node 0.26+): servers first, then client devices that already run the node. */
   const capable = $derived(
