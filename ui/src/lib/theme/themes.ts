@@ -4,7 +4,7 @@
  * first paint is already themed (a test keeps the two in sync).
  */
 
-export type ThemeId = "nightgrid" | "ice" | "bloodline" | "custom";
+export type ThemeId = "nightgrid" | "ice" | "bloodline" | "dossier" | "custom";
 
 export interface ThemeTokens {
   "bg-0": string;
@@ -29,6 +29,8 @@ export interface Theme {
   /** Plain themes switch off glow, scanlines and glitch regardless of the effects toggle. */
   effects: boolean;
   tokens: ThemeTokens;
+  /** Extra themes come from a feature store component and only apply while it is installed and on. */
+  component?: string;
 }
 
 export const THEMES: Record<ThemeId, Theme> = {
@@ -90,6 +92,34 @@ export const THEMES: Record<ThemeId, Theme> = {
       ok: "#9BE564",
       warn: "#FF9F1C",
       mint: "#F3D9C9",
+    },
+  },
+  /**
+   * DOSSIER (D-212): the extra theme. Neutral ink and paper, one signal red
+   * used for a handful of marks per view, hairline frames with corner
+   * crosshairs instead of glow. "Cyan never": the info slot is a paper tone.
+   * Its type, frames and dot-matrix art live in styles/dossier.css; it ships
+   * as the `dossier` store component.
+   */
+  dossier: {
+    id: "dossier",
+    label: "DOSSIER",
+    effects: true,
+    component: "dossier",
+    tokens: {
+      "bg-0": "#050506",
+      "bg-1": "#0A0A0C",
+      "bg-2": "#131316",
+      line: "#3A3A40",
+      "text-0": "#ECEAE5",
+      "text-1": "#9A9893",
+      accent: "#ECEAE5",
+      cyan: "#BDBAB2",
+      magenta: "#ECEAE5",
+      danger: "#E3263C",
+      ok: "#A9B7A1",
+      warn: "#C8A46A",
+      mint: "#D4D1CA",
     },
   },
   /** Starts from the old PLAIN DARK palette; every slot is pickable from `SWATCHES`. */

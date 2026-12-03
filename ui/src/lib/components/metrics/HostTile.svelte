@@ -6,6 +6,8 @@
   import { scramble } from "../../scramble";
   import HostIcon from "../HostIcon.svelte";
   import Meter from "./Meter.svelte";
+  import Ring from "./Ring.svelte";
+  import { settings } from "../../stores/settings.svelte";
   import Sparkline from "./Sparkline.svelte";
 
   interface Props {
@@ -69,7 +71,14 @@
         <span class="hname">{host.name}{#if host.favorite}<span class="star" aria-hidden="true"> ★</span>{/if}</span>
         <span class="hhost">{host.username ? `${host.username}@` : ""}{host.hostname}</span>
       </span>
-      {#if s?.cpuTemp != null}<span class="temp" class:hot={s.cpuTemp >= 80}>{Math.round(s.cpuTemp)}°C</span>{/if}
+      {#if settings.themeId === "dossier" && s}
+        <!-- DOSSIER: temperature (or CPU when the host reports no sensor) as a ring gauge. -->
+        {#if s.cpuTemp != null}
+          <span class="ring" title="CPU temperature"><Ring value={s.cpuTemp} max={100} warn={70} crit={80} text="{Math.round(s.cpuTemp)}°" label="CPU temperature" /></span>
+        {:else}
+          <span class="ring" title="CPU"><Ring value={s.cpu} text={pct(s.cpu)} label="CPU" /></span>
+        {/if}
+      {:else if s?.cpuTemp != null}<span class="temp" class:hot={s.cpuTemp >= 80}>{Math.round(s.cpuTemp)}°C</span>{/if}
     </span>
     {#if planned}
       <span class="note" title={m.message ?? ""}
@@ -184,6 +193,26 @@
   }
   .temp.hot {
     color: var(--danger);
+  }
+  .ring {
+    margin-top: -2px;
+  }
+  /* DOSSIER: names are set in the serif, mixed case; hover is a frame, not a glow. */
+  :global(:root[data-theme="dossier"]) .hname {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 22px;
+    letter-spacing: 0;
+    text-transform: none;
+    line-height: 1.05;
+  }
+  :global(:root[data-theme="dossier"]) .tile:hover,
+  :global(:root[data-theme="dossier"]) .tile:focus-within {
+    border-color: var(--paper-3);
+    box-shadow: none;
+  }
+  :global(:root[data-theme="dossier"]) .stripe {
+    width: 2px;
   }
   .rows {
     display: flex;

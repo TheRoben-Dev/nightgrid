@@ -49,4 +49,20 @@
   :global(:root[data-effects="off"]) .fill {
     box-shadow: none;
   }
+  /* DOSSIER: free space is hatched, the used part is paper, red only when critical. */
+  :global(:root[data-theme="dossier"]) .meter {
+    height: 5px;
+    background: var(--hatch);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 60%, transparent);
+  }
+  :global(:root[data-theme="dossier"]) .fill {
+    background: var(--text-0);
+    box-shadow: none;
+  }
+  :global(:root[data-theme="dossier"]) .warn .fill {
+    background: var(--warn);
+  }
+  :global(:root[data-theme="dossier"]) .crit .fill {
+    background: var(--signal);
+  }
 </style>

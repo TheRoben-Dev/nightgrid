@@ -22,6 +22,7 @@ export function xtermTheme(solid = false, root: Element = document.documentEleme
   const danger = v("--danger", "#FF003C");
   const mint = v("--mint", "#BDF5EC");
   const line = v("--bg-2", "#141821");
+  if ((root as HTMLElement).dataset?.theme === "dossier") return dossierTerm(solid ? bg : alpha(bg, "00"), fg, dim, line);
   return {
     background: solid ? bg : alpha(bg, "00"),
     foreground: fg,
@@ -44,6 +45,38 @@ export function xtermTheme(solid = false, root: Element = document.documentEleme
     brightBlue: cyan,
     brightMagenta: magenta,
     brightCyan: mint,
+    brightWhite: fg,
+  };
+}
+
+/**
+ * DOSSIER (D-212): programs still need eight distinct colours, so the ANSI
+ * set keeps its hues, muted toward paper. "Cyan never": ANSI cyan is a
+ * cool paper grey; red is the theme's signal red.
+ */
+function dossierTerm(background: string, fg: string, dim: string, line: string): ITheme {
+  return {
+    background,
+    foreground: fg,
+    cursor: fg,
+    cursorAccent: "#050506",
+    selectionBackground: "#ECEAE540",
+    selectionInactiveBackground: "#ECEAE520",
+    black: line,
+    red: "#E3263C",
+    green: "#A9B7A1",
+    yellow: "#C8A46A",
+    blue: "#8F98AA",
+    magenta: "#B69AA8",
+    cyan: "#B9BAB4",
+    white: dim,
+    brightBlack: "#5E5C58",
+    brightRed: "#F05A6B",
+    brightGreen: "#C3CEBC",
+    brightYellow: "#DCC08F",
+    brightBlue: "#B1B8C6",
+    brightMagenta: "#CDB5C1",
+    brightCyan: "#D6D6D0",
     brightWhite: fg,
   };
 }

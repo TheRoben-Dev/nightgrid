@@ -49,6 +49,7 @@ pub const COMPONENTS: &[Component] = &[
     Component { id: "capacity", features: &["fleet.capacity"] },
     Component { id: "replay", features: &["fleet.replay"] },
     Component { id: "sound", features: &["sound"] },
+    Component { id: "dossier", features: &["dossier"] },
 ];
 
 pub fn by_id(id: &str) -> Option<&'static Component> {

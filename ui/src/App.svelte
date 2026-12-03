@@ -39,6 +39,7 @@
   import Overview from "./lib/views/Overview.svelte";
   import Placeholder from "./lib/views/Placeholder.svelte";
   import LazyView from "./lib/components/LazyView.svelte";
+  import DotField from "./lib/components/DotField.svelte";
   import { VIEWS } from "./lib/views";
   import Settings from "./lib/views/Settings.svelte";
   import Terminal from "./lib/views/Terminal.svelte";
@@ -86,6 +87,10 @@
 
   onMount(() => {
     const stop = settings.watchReducedMotion();
+    // A hidden window pauses theme animation (DOSSIER motion budget).
+    const onVis = () => (document.documentElement.dataset.hidden = String(document.hidden));
+    onVis();
+    document.addEventListener("visibilitychange", onVis);
     sound.unlockOnGesture();
     const stopHosts = hosts.start();
     authNotices.start();
@@ -147,6 +152,7 @@
       .catch((e) => console.error("app_info failed", e));
     return () => {
       stop();
+      document.removeEventListener("visibilitychange", onVis);
       stopHosts();
       authNotices.stop();
       stopPad();
@@ -189,6 +195,12 @@
   const siblings = $derived((railEntry?.members ?? []).filter((m) => settings.on(m)).map((id) => ({ id, label: railEntry?.tabs?.[id] ?? sectionById(id).label })));
   // A shared entry's views are titled by the entry (NETWORK · MAP | TUNNELS).
   const title = $derived(siblings.length > 1 && railEntry ? railEntry.label : section.label);
+  // DOSSIER (D-212): serif titles in mixed case, a ghost word, the photon field.
+  const dossier = $derived(settings.themeId === "dossier");
+  const shownTitle = $derived(dossier ? title.charAt(0).toUpperCase() + title.slice(1).toLowerCase() : title.toUpperCase());
+  const pad2 = (n: number) => String(n).padStart(2, "0");
+  const fieldNote = $derived(`${pad2(hosts.hosts.length)} NODES · ${pad2(alerts.roots.length)} ALERTS`);
+  const fieldSub = $derived(info ? `NG ${info.version} · ${info.os.toUpperCase()}/${info.arch.toUpperCase()}` : undefined);
   const helpFor = $derived(section.id === "library" ? null : (CATALOG.find((a) => a.id === VIEW_HELP[section.id]) ?? null));
 
   const handlers: Partial<Record<ActionId, () => void>> = {
@@ -306,6 +318,10 @@
 <svelte:window {onkeydown} onmousedown={onNavMouse} onmouseup={onNavMouse} onauxclick={onNavMouse} {onwheel} />
 
 <div class="backdrop" aria-hidden="true"></div>
+{#if dossier}
+  <div class="ngd-field" aria-hidden="true"><DotField note={fieldNote} sub={fieldSub} /></div>
+  <div class="ngd-frame" aria-hidden="true"></div>
+{/if}
 {#if settings.value.scanlines}<div class="scanlines" aria-hidden="true"></div>{/if}
 
 <div class="shell" class:booted>
@@ -315,10 +331,11 @@
     <UpsCountdown />
     <QuestToasts />
     <main class="content" class:fill={section.id === "terminal" || section.id === "files" || section.id === "docker" || section.id === "system" || section.id === "notes" || section.id === "library" || section.id === "network" || section.id === "nettools" || section.id === "fleet" || section.id === "security" || section.id === "desktops" || section.id === "proxmox"} aria-label={section.label}>
+      {#if dossier}<span class="ghost" aria-hidden="true">{shownTitle}</span>{/if}
       <div class="heading">
         <h1 class="label">
           <span class="slash" aria-hidden="true">//</span>
-          <span use:scramble={title.toUpperCase()}></span>
+          <span use:scramble={shownTitle}></span>
         </h1>
         {#if helpFor}
           <button type="button" class="help" class:solo={siblings.length < 2} data-guide="view-help" title={`Help: ${helpFor.title}`} aria-label={`Help: ${helpFor.title}`} onclick={() => library.open(helpFor.id)}>?</button>
@@ -330,7 +347,7 @@
             {/each}
           </div>
         {/if}
-        <span class="micro" aria-hidden="true">SEC.{section.code} · {section.milestone}</span>
+        <span class="micro" aria-hidden="true">{#if dossier}<i class="live ngd-live"></i>{/if}SEC.{section.code} · {section.milestone}</span>
       </div>
       <!-- Terminals stay mounted (hidden) so sessions survive section switches. -->
       {#if settings.on("terminal")}
@@ -475,5 +492,75 @@
     font-size: var(--fs-xs);
     color: var(--text-1);
     letter-spacing: 0.1em;
+  }
+
+  /* ---- DOSSIER (D-212) ---- */
+  .ngd-field {
+    position: fixed;
+    right: -24px;
+    bottom: calc(var(--strip-h) - 16px);
+    z-index: 0;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .content {
+    position: relative;
+  }
+  /* The view's name as a ghost word: outline only, at 4 % opacity. */
+  .ghost {
+    position: absolute;
+    top: -14px;
+    right: 18px;
+    z-index: -1;
+    font-family: var(--font-serif);
+    font-size: 168px;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--text-0);
+    opacity: 0.04;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+  }
+  :global(:root[data-theme="dossier"]) .heading {
+    align-items: flex-end;
+    padding-bottom: 10px;
+  }
+  :global(:root[data-theme="dossier"]) h1 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 40px;
+    line-height: 0.95;
+    letter-spacing: -0.005em;
+    text-transform: none;
+  }
+  :global(:root[data-theme="dossier"]) .slash {
+    display: none;
+  }
+  :global(:root[data-theme="dossier"]) .help {
+    align-self: flex-end;
+    margin-bottom: 4px;
+    color: var(--text-1);
+  }
+  :global(:root[data-theme="dossier"]) .help:hover {
+    border-color: var(--text-0);
+    color: var(--text-0);
+  }
+  :global(:root[data-theme="dossier"]) .viewtabs {
+    align-self: flex-end;
+    margin-bottom: 2px;
+  }
+  :global(:root[data-theme="dossier"]) .micro {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.2em;
+    padding-bottom: 4px;
+  }
+  /* The view's one standing red mark: the live dot. */
+  .live {
+    width: 6px;
+    height: 6px;
+    background: var(--signal);
   }
 </style>

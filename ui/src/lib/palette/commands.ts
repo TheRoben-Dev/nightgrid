@@ -33,7 +33,7 @@ export function buildCommands(): PaletteCommand[] {
     run: () => ui.go(s.id),
   }));
 
-  const themes: PaletteCommand[] = THEME_IDS.map((id) => ({
+  const themes: PaletteCommand[] = THEME_IDS.filter((id) => settings.themeAvailable(id)).map((id) => ({
     id: `theme.${id}`,
     title: `Theme: ${THEMES[id].label}`,
     group: "THEME",

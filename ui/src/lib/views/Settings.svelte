@@ -17,6 +17,7 @@
   import FeaturesPanel from "../components/settings/FeaturesPanel.svelte";
   import StorePanel from "../components/settings/StorePanel.svelte";
   import SoundPanel from "../components/settings/SoundPanel.svelte";
+  import DossierThemeCard from "../components/settings/DossierThemeCard.svelte";
   import { SETTINGS_TABS } from "../settingsTabs";
   import { ui } from "../stores/ui.svelte";
   import { terms } from "../stores/terms.svelte";
@@ -265,7 +266,7 @@
   <div class="wide">
     <Panel title="THEME" guide="settings-theme" prefix=">" count={THEME_IDS.length} reveal>
       <div class="themes" role="radiogroup" aria-label="Theme">
-        {#each THEME_IDS as id (id)}
+        {#each THEME_IDS.filter((x) => !THEMES[x].component) as id (id)}
           {@const t = THEMES[id]}
           {@const tok = id === "custom" ? customTokens : t.tokens}
           {@const active = settings.themeId === id}
@@ -289,6 +290,7 @@
         {/each}
       </div>
       {#if settings.themeId === "custom"}<CustomThemeEditor />{/if}
+      <DossierThemeCard />
     </Panel>
   </div>
 
