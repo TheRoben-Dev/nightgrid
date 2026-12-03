@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
+## [1.28.5] "Overclocked Cursor" - 2026-12-03
+
+### Changed
+- Small fixes and upkeep behind the scenes.
+
 ## [1.28.4] "Sodium Parallax" - 2026-12-03
 
 ### Added
