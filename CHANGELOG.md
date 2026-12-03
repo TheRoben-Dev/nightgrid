@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
-## [Unreleased]
+## [1.28.4] "Sodium Parallax" - 2026-12-03
 
 ### Fixed
 - **Smooth on Linux with NVIDIA.** Nightgrid no longer turns WebKitGTK's fast GPU renderer off on current NVIDIA drivers (the open kernel module, or 555 and newer), which made the window very laggy on KDE Plasma and other Wayland desktops. **Settings → Appearance → Linux rendering** lets you pick Auto, GPU, Compatible or Software if your driver needs something else, and on the slower paths the scanline overlay stops moving so the whole window isn't redrawn every frame.
