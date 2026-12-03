@@ -27,6 +27,7 @@
   import { broadcasts } from "../stores/broadcasts.svelte";
   import { releases } from "../stores/releases.svelte";
   import ReleaseLog from "../components/update/ReleaseLog.svelte";
+  import LinuxRendering from "../components/settings/LinuxRendering.svelte";
   import { DEFAULT_KEYMAP, formatChord, isMac, type ActionId } from "../keys";
   import {
     METRICS_BACKGROUND_STEPS,
@@ -249,7 +250,7 @@
         <dd>{info?.logDir ?? "…"}</dd>
         {#if info?.os === "linux"}
           <dt>WEBKIT</dt>
-          <dd>DMA-BUF renderer {info.dmabufDisabled ? "disabled (workaround active)" : "enabled"}</dd>
+          <dd>{info.render?.applied ?? "?"} rendering · DMA-BUF renderer {info.dmabufDisabled ? "off" : "on"}{info.render?.slow ? " · full-window animation paused" : ""}</dd>
         {/if}
       </dl>
       <div class="diag">
@@ -341,6 +342,7 @@
     </div>
     {#if settings.error}<p class="error" role="alert"><span aria-hidden="true">▲</span> {settings.error}</p>{/if}
   </Panel>
+  {#if info?.render?.supported}<LinuxRendering render={info.render} />{/if}
 </div>
 {:else if ui.settingsTab === "sound"}
 <SoundPanel />

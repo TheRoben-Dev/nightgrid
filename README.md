@@ -710,16 +710,23 @@ Use a test VM or a host you can reach another way (a console) the first time.
 6. **✦ What broke?** on a log alert or a note: the checklist shows the container's state, one line per event with "likely harmless" where it applies, a verdict, and `docker inspect`/`docker logs` commands without placeholders. Numbered steps in the reply count 1, 2, 3.
 7. Settings → Diagnostics → **Export diagnostics…**: save the file and open it. It has the version, settings, alerts and app logs. Search it for a password or token you know: it isn't there.
 
-### Linux: blank or glitchy window (WebKitGTK)
+### Linux: laggy, blank or glitchy window (WebKitGTK)
 
-On the NVIDIA proprietary driver, NIGHTGRID disables WebKitGTK's DMA-BUF renderer automatically. To force it either way:
+**Settings → Appearance → LINUX RENDERING** picks how WebKitGTK draws the window; it applies on the next start (**Restart now**):
+
+- **Auto** (default): GPU, except Compatible on NVIDIA drivers older than 555 with the closed kernel module.
+- **GPU**: the DMA-BUF renderer, the smooth one. On NVIDIA under Wayland Nightgrid also sets `__NV_DISABLE_EXPLICIT_SYNC=1`.
+- **Compatible**: DMA-BUF off. Works everywhere but copies each frame through the CPU, so the moving scanlines stop.
+- **Software**: no GPU compositing. Last resort.
+
+If a choice leaves the window blank, start once with an override and pick another mode:
 
 ```sh
-NIGHTGRID_DISABLE_DMABUF=1 nightgrid   # turn it off on any GPU
-NIGHTGRID_FORCE_DMABUF=1 nightgrid     # keep it on even with NVIDIA
+NIGHTGRID_DISABLE_DMABUF=1 nightgrid   # Compatible for this start
+NIGHTGRID_FORCE_DMABUF=1 nightgrid     # GPU for this start
 ```
 
-Setting `WEBKIT_DISABLE_DMABUF_RENDERER` yourself always wins. Settings → Diagnostics shows the current state.
+Setting `WEBKIT_DISABLE_DMABUF_RENDERER`, `WEBKIT_DISABLE_COMPOSITING_MODE` or `__NV_DISABLE_EXPLICIT_SYNC` yourself always wins. Settings → Diagnostics and exported diagnostics show the mode in use.
 
 ### Linux: desktop integration (tray start, links, command line)
 
