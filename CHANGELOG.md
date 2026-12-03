@@ -9,6 +9,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [1.28.4] "Sodium Parallax" - 2026-12-03
 
+### Added
+- **DOSSIER, an extra theme.** A calm ink-and-paper look for the whole app: neutral blacks and paper whites, one signal red kept for the few things that matter in a view, titles and host names set in Instrument Serif, data and caps labels in JetBrains Mono, body text in Inter. Panels become 1 px hairline frames with a + at each corner and get numbered (01, 02, …) with a rule to the edge; free space and disabled controls are hatched; sparklines are single 1 px traces with a square for "now"; host tiles show temperature (or CPU) on a ring gauge with degree ticks; barcodes are printed from real data (version, platform, schema). A dot-matrix sphere struck by a light beam sits behind the views, with a leader line pointing at your node and alert counts. The glitch decode, layout and shortcuts stay as they are. Motion is kept small: one blinking live dot, one slowly drifting red ray, and nothing runs while the window is hidden or effects are reduced. It's a store component: **Settings → Appearance → Theme → Install from store**, or Settings → STORE → Extras. The three fonts are bundled (SIL Open Font License), so it works offline.
+
 ### Fixed
 - **Smooth on Linux with NVIDIA.** Nightgrid no longer turns WebKitGTK's fast GPU renderer off on current NVIDIA drivers (the open kernel module, or 555 and newer), which made the window very laggy on KDE Plasma and other Wayland desktops. **Settings → Appearance → Linux rendering** lets you pick Auto, GPU, Compatible or Software if your driver needs something else, and on the slower paths the scanline overlay stops moving so the whole window isn't redrawn every frame.
 
