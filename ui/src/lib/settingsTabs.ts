@@ -24,6 +24,7 @@ export const SETTINGS_TABS: { id: SettingsTab; label: string; what: string }[] =
 const BY_TARGET: Record<string, SettingsTab> = {
   "settings-theme": "appearance",
   "settings-display": "appearance",
+  "settings-linux-rendering": "appearance",
   "settings-sound": "sound",
   "settings-sound-list": "sound",
   "settings-terminal": "terminal",

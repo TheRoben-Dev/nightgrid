@@ -146,6 +146,8 @@
       .then((i) => {
         info = i;
         ui.keychain = i.keychain.available;
+        // Slow webview path (D-211): no full-window animation.
+        document.documentElement.dataset.render = i.render?.slow ? "slow" : "fast";
       })
       .catch((e) => console.error("app_info failed", e));
     return () => {
