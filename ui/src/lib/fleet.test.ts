@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Host, MountForecast, UpdatesReport } from "./api";
 import {
+  binaryText,
+  dsmVolume,
   agoText,
   confirmPhrase,
   diskRows,
@@ -170,5 +172,15 @@ describe("fleet disks", () => {
     expect(disksText(rows)).toContain("c:\n  - /: 50.0 GB of 100 GB (50%), +1.0 GB/day, full in about 9 days");
     const wsl = diskRows([host(4, "w")], { 4: d({ forecasts: [f({ mount: "/mnt/h", kind: "passthrough", label: "Windows drive H:", note: "The disk belongs to Windows." })] }) }, 14);
     expect(disksText(wsl)).toContain("/mnt/h (Windows drive H:): 50.0 GB of 100 GB (50%), trend unknown, learning (needs a day of history). The disk belongs to Windows.");
+  });
+});
+
+describe("DSM's binary units", () => {
+  it("shows a Synology volume the way DSM does", () => {
+    expect(binaryText(17.9e12, 23.0e12)).toBe("16.3 TB used, 4.6 TB free of 20.9 TB");
+    expect(dsmVolume("/volume1")).toBe(true);
+    expect(dsmVolume("/volume12")).toBe(true);
+    expect(dsmVolume("/volume1/plex")).toBe(false);
+    expect(dsmVolume("/")).toBe(false);
   });
 });

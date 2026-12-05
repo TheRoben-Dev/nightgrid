@@ -4763,6 +4763,18 @@ export type GrowthReport_Deserialize = {
 	denied: number,
 	/**  The folder doesn't exist or can't be entered. */
 	missing: boolean,
+	/**
+	 *  What `df` says is used on the whole filesystem, bytes (POSIX hosts),
+	 *  so the UI can show what the scan couldn't see.
+	 */
+	fsUsed?: number | null,
+	/**  btrfs subvolumes counted (each Synology shared folder is one). */
+	subvolumes: number,
+	/**
+	 *  btrfs snapshots (and Docker layer subvolumes) left out: they share
+	 *  their space with what they copy.
+	 */
+	snapshots: number,
 };
 
 export type GrowthReport_Serialize = {
@@ -4780,6 +4792,18 @@ export type GrowthReport_Serialize = {
 	denied: number,
 	/**  The folder doesn't exist or can't be entered. */
 	missing: boolean,
+	/**
+	 *  What `df` says is used on the whole filesystem, bytes (POSIX hosts),
+	 *  so the UI can show what the scan couldn't see.
+	 */
+	fsUsed: number | null,
+	/**  btrfs subvolumes counted (each Synology shared folder is one). */
+	subvolumes: number,
+	/**
+	 *  btrfs snapshots (and Docker layer subvolumes) left out: they share
+	 *  their space with what they copy.
+	 */
+	snapshots: number,
 };
 
 /**  The guest's addresses, for RDP. */

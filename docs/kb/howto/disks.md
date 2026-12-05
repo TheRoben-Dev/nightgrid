@@ -59,6 +59,9 @@ DEVICESCAN -a -o on -S on -s (S/../.././02|L/../../6/03) -m root
 - The forecast needs about a day of data, and a one-off big copy skews it for a while.
 - Inside WSL or a VM there's no disk of its own: SMART for a passed-in drive is read on the machine it belongs to.
 - What's growing stays on one filesystem, so a folder another disk is mounted on counts as empty there. Scan that mount on its own.
+- On btrfs (a Synology volume, for one) each shared folder is a subvolume. What's growing counts every subvolume and leaves snapshots out, since they share space with what they copy.
+- When the drive's own count (`df`) is clearly more than the scan found, the scan says how much it couldn't see. Folders the login can't read are the usual cause: **Read as root** counts them.
+- Synology DSM, Windows and `df -h` count in binary units (1 TB = 2⁴⁰ bytes), Nightgrid in decimal. The same 17.9 TB is 16.3 TB in DSM. A `/volumeN` row says what DSM shows.
 
 ## Related
 

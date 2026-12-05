@@ -191,6 +191,29 @@ export function size(n: number | null | undefined): string {
   return `${n < 0 ? "−" : ""}${v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1)} ${units[i]}`;
 }
 
+/**
+ * The same space in binary units (1 TB = 2^40 bytes), as Synology DSM,
+ * Windows Explorer and `df -h` count it: "16.3 TB used, 4.6 TB free of 20.9 TB".
+ */
+export function binaryText(used: number, total: number): string {
+  const b = (n: number) => {
+    const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+    let v = Math.max(0, n);
+    let i = 0;
+    while (v >= 1024 && i < units.length - 1) {
+      v /= 1024;
+      i++;
+    }
+    return `${v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1)} ${units[i]}`;
+  };
+  return `${b(used)} used, ${b(total - used)} free of ${b(total)}`;
+}
+
+/** A Synology data volume (`/volume1`), whose numbers people compare with DSM's. */
+export function dsmVolume(mount: string): boolean {
+  return /^\/volume\d+$/.test(mount);
+}
+
 /** "+31 GB/day", "−1.2 GB/day", "flat". */
 export function rateText(perDay: number | null): string {
   if (perDay == null) return "";

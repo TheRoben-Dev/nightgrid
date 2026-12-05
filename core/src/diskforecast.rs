@@ -505,11 +505,25 @@ pub fn annotate(fleet: &mut [FleetHost], now: i64) {
             }
         }
     }
+    // Per owner mount: "host (share at /mnt/x)" for its note.
+    let mut users: Vec<((usize, usize), Vec<String>)> = Vec::new();
     for (hi, fi, oh, of) in links {
         let (owner_name, owner_id, owner_mount) =
             (fleet[oh].name.clone(), fleet[oh].id, fleet[oh].forecasts[of].mount.clone());
         let me = fleet[hi].name.clone();
         let f = &mut fleet[hi].forecasts[fi];
+        if f.kind == MountKind::Network {
+            let share = classify(&f.mount, &f.device, &f.fstype).export.unwrap_or_default();
+            let what = if share.is_empty() {
+                format!("{me} at {}", f.mount)
+            } else {
+                format!("{me} ({share} at {})", f.mount)
+            };
+            match users.iter_mut().find(|(k, _)| *k == (oh, of)) {
+                Some((_, v)) => v.push(what),
+                None => users.push(((oh, of), vec![what])),
+            }
+        }
         f.counted = false;
         f.note = Some(match f.kind {
             MountKind::Passthrough => format!(
@@ -523,12 +537,22 @@ pub fn annotate(fleet: &mut [FleetHost], now: i64) {
             o.mounted_on.push(me);
         }
     }
+    for ((oh, of), list) in users {
+        let f = &mut fleet[oh].forecasts[of];
+        if f.note.is_none() {
+            f.note = Some(format!(
+                "Shares stored on this volume are mounted over the network by {}: what they write there fills this volume.",
+                and_list(&list)
+            ));
+        }
+    }
     for h in fleet.iter_mut() {
         for f in &mut h.forecasts {
             if !f.mounted_on.is_empty() && f.note.is_none() {
                 f.note = Some(format!(
-                    "Also mounted on {} over the network: growth from there lands here.",
-                    f.mounted_on.join(", ")
+                    "{} also use{} this drive: what they write there fills it.",
+                    and_list(&f.mounted_on),
+                    if f.mounted_on.len() == 1 { "s" } else { "" }
                 ));
             }
         }
@@ -561,6 +585,15 @@ pub fn annotate(fleet: &mut [FleetHost], now: i64) {
                 None => seen.push((hi, fi)),
             }
         }
+    }
+}
+
+/// "a", "a and b", "a, b and c".
+fn and_list(v: &[String]) -> String {
+    match v {
+        [] => String::new(),
+        [one] => one.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
     }
 }
 
@@ -835,6 +868,13 @@ mod tests {
         assert!(root.note.is_none(), "{:?}", root.note);
         let vol = fleet[0].forecasts.iter().find(|f| f.mount == "/volume1").unwrap();
         assert_eq!(vol.mounted_on, ["braincage", "HS01-WSL", "stashbox"]);
+        assert_eq!(
+            vol.note.as_deref(),
+            Some(
+                "Shares stored on this volume are mounted over the network by braincage (media at /mnt/media), \
+                 HS01-WSL (homes at /mnt/hs02) and stashbox (/volume1/plex at /srv/plex): what they write there fills this volume."
+            )
+        );
         for h in &fleet[1..] {
             let own = h.forecasts.iter().find(|f| f.mount == "/").unwrap();
             assert!(own.counted && own.owner.is_none(), "{}'s own root", h.name);

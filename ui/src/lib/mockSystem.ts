@@ -186,7 +186,7 @@ export const mockSystem = {
     return hostId % 3 === 1
       ? [
           forecastOf("/", 250 * GB, 61 * GB, 0.05),
-          forecastOf("/srv", 4000 * GB, 3710 * GB, 31, { mountedOn: ["media"], note: "Also mounted on media over the network: growth from there lands here." }),
+          forecastOf("/srv", 4000 * GB, 3710 * GB, 31, { mountedOn: ["media"], note: "Shares stored on this volume are mounted over the network by media (media at /mnt/media): what they write there fills this volume." }),
           forecastOf("/mnt/h", 2000 * GB, 1210 * GB, 5.9, {
             device: "H:\\134",
             fstype: "9p",
@@ -233,6 +233,9 @@ export const mockSystem = {
       totalDelta: n > 1 ? 6 * GB : null,
       denied: 3,
       missing: false,
+      fsUsed: 1450 * GB,
+      subvolumes: 0,
+      snapshots: 0,
       entries: [
         e("VMs", 820, true, 5.8),
         e("VMs/web01.vhdx", 410, false, 5.6, {
