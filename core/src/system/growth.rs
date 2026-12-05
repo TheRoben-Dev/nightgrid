@@ -69,6 +69,15 @@ pub struct GrowthReport {
     pub denied: u32,
     /// The folder doesn't exist or can't be entered.
     pub missing: bool,
+    /// What `df` says is used on the whole filesystem, bytes (POSIX hosts),
+    /// so the UI can show what the scan couldn't see.
+    #[cfg_attr(feature = "specta", specta(type = Option<u32>))]
+    pub fs_used: Option<u64>,
+    /// btrfs subvolumes counted (each Synology shared folder is one).
+    pub subvolumes: u32,
+    /// btrfs snapshots (and Docker layer subvolumes) left out: they share
+    /// their space with what they copy.
+    pub snapshots: u32,
 }
 
 /// The scan for `root`, run as the login (or root through `sudo`).
@@ -85,7 +94,36 @@ k=$(printf '%s' "$m" | cksum | awk '{{print $1}}')
 f="$G/$k.tsv"
 if [ -r "$f" ]; then echo "@@prev"; cat "$f"; fi
 t="${{TMPDIR:-/tmp}}/ng-growth.$$"
-du -x -k -a . 2>"$t.err" | awk -F'\t' -v big={BIG_KIB} -v depth={DEPTH} '{{ p=$2; n=gsub(/\//,"/",p); if (n<=depth || $1+0>=big) print }}' | sort -rn | head -n {KEEP} > "$t"
+keep() {{ awk -F'\t' -v big={BIG_KIB} -v depth={DEPTH} -v subf="$t.sub" -v top="$1" '{{ last=$0; p=$2; n=gsub(/\//,"/",p); if (n<=depth || $1+0>=big) print }} END {{ if (top != "" && last != "") print last >> subf }}'; }}
+: > "$t.sub"
+du -x -k -a . 2>"$t.err" | keep "" > "$t.raw"
+# btrfs: every subvolume (each Synology shared folder, for one) is its own
+# device to du -x, so it stops there. Subvolumes are counted one by one;
+# real mounts, snapshots and Docker's layer subvolumes are left out.
+fs=""
+if [ -r /proc/self/mounts ]; then
+  here=$(pwd -P)
+  fs=$(awk -v m="$here" '{{ p=$2; if (p == m || p == "/" || index(m, p "/") == 1) if (length(p) >= b) {{ b=length(p); t=$3 }} }} END {{ print t }}' /proc/self/mounts)
+fi
+nsub=0; nsnap=0
+if [ "$fs" = btrfs ]; then
+  awk '{{ print $2 }}' /proc/self/mounts > "$t.mnt"
+  find . -xdev -type d -inum 256 ! -path . 2>/dev/null > "$t.q"
+  while [ -s "$t.q" ] && [ "$nsub" -lt 2000 ]; do
+    s=$(head -n 1 "$t.q"); sed '1d' "$t.q" > "$t.q2"; mv -f "$t.q2" "$t.q"
+    case "$s" in
+      *@sharesnap*|*'#snapshot'*|*/.snapshots*|*@snapshots*|*/btrfs/subvolumes/*) nsnap=$((nsnap+1)); continue ;;
+    esac
+    if grep -qxF "$here/${{s#./}}" "$t.mnt"; then continue; fi
+    nsub=$((nsub+1))
+    du -x -k -a "$s" 2>>"$t.err" | keep "$s" >> "$t.raw"
+    find "$s" -xdev -type d -inum 256 ! -path "$s" 2>/dev/null >> "$t.q"
+  done
+fi
+# Each subvolume's total also counts in every folder above it.
+awk -F'\t' -v OFS='\t' 'FILENAME == ARGV[1] {{ p=$2; while (p != "." && p != "") {{ i=match(p, /\/[^\/]*$/); p=(i > 1) ? substr(p, 1, i-1) : "."; add[p]+=$1 }} next }}
+  {{ sum[$2]+=$1 }} END {{ for (p in add) sum[p]+=add[p]; for (p in sum) print sum[p], p }}' "$t.sub" "$t.raw" | sort -rn | head -n {KEEP} > "$t"
+echo "@@fs $(df -P -k . 2>/dev/null | awk 'NR==2 {{ print $3 }}') $fs $nsub $nsnap"
 echo "@@scan"
 tab=$(printf '\t')
 while IFS="$tab" read -r s p; do
@@ -98,7 +136,7 @@ echo "@@denied $(wc -l < "$t.err" | tr -d ' ')"
 if mkdir -p "$G" 2>/dev/null && [ -w "$G" ]; then
   {{ echo "@at $now"; cut -f1,2 "$t"; }} > "$f.new" 2>/dev/null && mv -f "$f.new" "$f" 2>/dev/null
 fi
-rm -f "$t" "$t.err"
+rm -f "$t" "$t.err" "$t.raw" "$t.sub" "$t.mnt" "$t.q" "$t.q2"
 "#,
         root = shell_quote(root),
     )
@@ -121,6 +159,9 @@ pub fn parse(root: &str, out: &str) -> GrowthReport {
         entries: Vec::new(),
         denied: 0,
         missing: false,
+        fs_used: None,
+        subvolumes: 0,
+        snapshots: 0,
     };
     let mut prev: std::collections::HashMap<String, u64> = std::collections::HashMap::new();
     let mut section = "";
@@ -128,6 +169,14 @@ pub fn parse(root: &str, out: &str) -> GrowthReport {
         let line = line.trim_end_matches('\r');
         if let Some(v) = line.strip_prefix("@@now ") {
             r.at = v.trim().parse().unwrap_or(0);
+        } else if let Some(v) = line.strip_prefix("@@fs ") {
+            // `@@fs <used KiB> <fstype> <subvolumes> <snapshots>`
+            let mut w = v.split_whitespace();
+            r.fs_used = w.next().and_then(|k| k.parse::<u64>().ok()).map(|k| k * 1024);
+            let rest: Vec<&str> = w.collect();
+            let num = |i: usize| rest.iter().rev().nth(i).and_then(|n| n.parse().ok()).unwrap_or(0);
+            r.subvolumes = num(1);
+            r.snapshots = num(0);
         } else if line == "@@missing" {
             r.missing = true;
         } else if line == "@@prev" || line == "@@scan" {
@@ -256,6 +305,12 @@ mod tests {
         let first = parse("/x", "@@now 5\n@@scan\n8\td\t0\t.\n4\td\t0\t./a\n@@denied 0\n");
         assert_eq!((first.prev_at, first.entries[0].delta), (None, None));
         assert!(parse("/x", "@@now 5\n@@missing\n").missing);
+        assert_eq!((r.fs_used, r.subvolumes, r.snapshots), (None, 0, 0));
+        // A Synology volume: shares are btrfs subvolumes, df sees them all.
+        let syn = parse("/volume1", "@@now 5\n@@fs 17480000000 btrfs 13 4\n@@scan\n8\td\t0\t.\n@@denied 0\n");
+        assert_eq!((syn.fs_used, syn.subvolumes, syn.snapshots), (Some(17_480_000_000 * 1024), 13, 4));
+        let no_df = parse("/x", "@@now 5\n@@fs  ext4 0 0\n@@scan\n");
+        assert_eq!(no_df.fs_used, None);
     }
 
     #[test]

@@ -3,7 +3,7 @@
    * Fleet → DISKS (M10m): storage pools (ZFS, mdraid, btrfs), SMART and a
    * "full in about X days" forecast per mount, for every host.
    */
-  import { diskRows, disksText, fillText, fillTone, POOL_WORD, rateText, size, sparkPath, usedPct, agoText } from "../../fleet";
+  import { binaryText, diskRows, disksText, dsmVolume, fillText, fillTone, POOL_WORD, rateText, size, sparkPath, usedPct, agoText } from "../../fleet";
   import { fleet } from "../../stores/fleet.svelte";
   import { hosts } from "../../stores/hosts.svelte";
   import { settings } from "../../stores/settings.svelte";
@@ -130,7 +130,7 @@
                   </td>
                   <td class="use">
                     <span class="meter"><span class="fill t-{tone}" style="width:{usedPct(f)}%"></span></span>
-                    <span class="small muted">{size(f.used)} / {size(f.size)}</span>
+                    <span class="small muted" title={binaryText(f.used, f.size)}>{size(f.used)} / {size(f.size)}</span>
                   </td>
                   <td class="rate small">{rateText(f.perDay)}</td>
                   <td class="spark">
@@ -149,8 +149,12 @@
                     >
                   </td>
                 </tr>
-                {#if f.note}
-                  <tr class="note-row"><td colspan="6" class="note muted small">{f.note}</td></tr>
+                {#if f.note || dsmVolume(f.mount)}
+                  <tr class="note-row"
+                    ><td colspan="6" class="note muted small"
+                      >{f.note ?? ""}{#if dsmVolume(f.mount)}{f.note ? " " : ""}DSM counts in binary units, so it shows this as about {binaryText(f.used, f.size)}.{/if}</td
+                    ></tr
+                  >
                 {/if}
                 {#if growthOpen === `${r.host.id}|${f.mount}`}
                   <tr class="panel-row">

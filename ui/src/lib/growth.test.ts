@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GrowthEntry, GrowthReport, Host } from "./api";
-import { childPath, deltaText, growingEntries, linkSuggestions, parentPath } from "./growth";
+import { childPath, deltaText, growingEntries, linkSuggestions, parentPath, unseenText } from "./growth";
 
 const e = (path: string, size: number, delta: number | null, o: Partial<GrowthEntry> = {}): GrowthEntry => ({ path, size, dir: true, recent: false, delta, vmImage: false, hint: null, ...o });
 
@@ -30,5 +30,13 @@ describe("what's growing", () => {
     const hosts = [{ id: 3, name: "web01" }, { id: 4, name: "db" }] as Host[];
     const s = linkSuggestions([e("VMs/Web01.vhdx", 1, 1, { dir: false, vmImage: true })], hosts);
     expect(s.map((x) => x.host.name)).toEqual(["web01"]);
+  });
+
+  it("says what the drive uses that the scan couldn't see", () => {
+    const r = { total: 4.8e9, fsUsed: 17.9e12, denied: 136, snapshots: 0 } as GrowthReport;
+    expect(unseenText(r, true)).toBe("The drive has 17.9 TB in use: 17.9 TB of it isn't counted above (folders it couldn't read or filesystem overhead).");
+    expect(unseenText(r, false)).toBeNull();
+    expect(unseenText({ ...r, total: 17.8e12 }, true)).toBeNull();
+    expect(unseenText({ ...r, fsUsed: null }, true)).toBeNull();
   });
 });

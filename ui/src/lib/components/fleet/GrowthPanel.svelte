@@ -5,7 +5,7 @@
    * disk images, and which hosts' disks are stored on this drive.
    */
   import type { GrowthEntry, MountForecast } from "../../api";
-  import { childPath, growingEntries, linkSuggestions, parentPath, deltaText } from "../../growth";
+  import { childPath, growingEntries, linkSuggestions, parentPath, deltaText, unseenText } from "../../growth";
   import { agoText, size } from "../../fleet";
   import { fleet } from "../../stores/fleet.svelte";
   import { hosts } from "../../stores/hosts.svelte";
@@ -24,6 +24,7 @@
   const growing = $derived(r ? growingEntries(r) : []);
   const biggest = $derived(r ? r.entries.slice(0, 12) : []);
   const images = $derived(r ? r.entries.filter((e) => e.vmImage) : []);
+  const unseen = $derived(r ? unseenText(r, path === mount) : null);
   const stored = $derived(fleet.links.filter((l) => l.ownerHostId === hostId && l.ownerMount === mount));
   const others = $derived(hosts.hosts.filter((h) => h.id !== hostId && !stored.some((l) => l.hostId === h.id)));
   const suggest = $derived(linkSuggestions(images, others));
@@ -81,6 +82,12 @@
         <button type="button" class="btn ghost tiny" disabled={g?.busy} onclick={() => fleet.scanGrowth(hostId, path, true)}>Read as root</button>
       {/if}
     </p>
+    {#if unseen || r.subvolumes}
+      <p class="small muted">
+        {#if r.subvolumes}Counted {r.subvolumes} btrfs subvolume{r.subvolumes === 1 ? "" : "s"} (on a Synology, each shared folder is one){r.snapshots ? `, left out ${r.snapshots} snapshot${r.snapshots === 1 ? "" : "s"}` : ""}.{/if}
+        {unseen ?? ""}
+      </p>
+    {/if}
 
     <div class="cols">
       {#if growing.length}

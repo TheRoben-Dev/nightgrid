@@ -54,3 +54,17 @@ export function linkSuggestions(images: GrowthEntry[], hosts: Host[]): { host: H
   }
   return out;
 }
+
+/**
+ * What the drive says is used but the scan didn't count (folders it
+ * couldn't read, snapshots, filesystem overhead), or null when the two
+ * roughly agree or the scan wasn't of the whole drive.
+ */
+export function unseenText(r: GrowthReport, scannedMount: boolean): string | null {
+  if (!scannedMount || r.fsUsed == null) return null;
+  const gap = r.fsUsed - r.total;
+  if (gap < Math.max(1e9, r.fsUsed * 0.02)) return null;
+  const why = [r.denied ? "folders it couldn't read" : null, r.snapshots ? "snapshots" : null, "filesystem overhead"].filter(Boolean);
+  const list = why.length > 1 ? `${why.slice(0, -1).join(", ")} or ${why[why.length - 1]}` : why[0];
+  return `The drive has ${size(r.fsUsed)} in use: ${size(gap)} of it isn't counted above (${list}).`;
+}
