@@ -3,7 +3,7 @@ resolver = "2"
 members = ["core", "app", "llm"]
 
 [workspace.package]
-version = "1.28.5"
+version = "1.28.6"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/TheRoben-Dev/nightgrid"

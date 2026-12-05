@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
-## [Unreleased]
+## [1.28.6] "Polar Wavelength" - 2026-12-05
 
 ### Fixed
 - **What's growing on a Synology volume now counts the shared folders.** On btrfs every shared folder is a subvolume, and the scan stopped at each one, so `/volume1` showed a few GB of `@appstore` instead of the terabytes in the shares. Subvolumes are now counted one by one (snapshots and Docker's layer subvolumes left out, real mounts still skipped), and the scan says how much the drive uses that it couldn't see, with **Read as root** when folders were unreadable.
