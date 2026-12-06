@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
-## [Unreleased]
+## [1.29.0] "Midnight Pulse" - 2026-12-06
 
 ### Added
 - **Lightcone Server card.** A new **Lightcone** integration (Services → Add integration → Media) shows Plex-style stats from a Lightcone Server (0.1.0-test.5 or newer, port 8650): who is watching what on which device, progress, direct play or transcode (hardware such as QSV, or CPU, with source → target and the reason), total bandwidth, movie, show, episode and album counts, and Lightcone's own warnings (engine down, disk low, failed tasks, files waiting in the Inbox, updates). It uses a read-only monitor key from Lightcone → Settings → Server → Monitoring, kept in the OS keychain; a wrong or revoked key, or a server too old for stats, says exactly what to do. Library: [Lightcone Server stats](kb:apps/lightcone).
