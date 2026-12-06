@@ -1,0 +1,80 @@
+{
+  "generatedAt": "2026-12-06T13:40:00Z",
+  "server": {
+    "name": "mediabox",
+    "version": "0.1.0-test.5",
+    "channel": "test",
+    "install": "docker",
+    "uptimeSec": 86400,
+    "update": { "available": false, "latest": "0.1.0-test.5", "checkedAt": "2026-12-06T12:00:00Z" },
+    "jellyfin": { "state": "ready", "version": "10.11.4", "restartPending": false, "error": null },
+    "accounts": 4,
+    "devices": 7
+  },
+  "streams": { "active": 2, "playing": 1, "paused": 1, "directPlay": 1, "directStream": 0, "transcode": 1, "hwTranscode": 1, "bandwidthKbps": 28640, "users": 2 },
+  "sessions": [
+    {
+      "id": "5f1c",
+      "source": "jellyfin",
+      "state": "playing",
+      "user": { "id": "a1b2", "name": "Alex", "username": "alex" },
+      "device": { "id": "dev42", "name": "Living room Deck", "client": "Lightcone", "kind": "app", "version": "1", "address": "192.168.1.20" },
+      "item": { "id": "item9", "type": "episode", "title": "Pilot", "seriesTitle": "Example Show", "season": 1, "episode": 1, "year": 2022, "artist": null, "album": null, "display": "Example Show · S01E01 · Pilot" },
+      "positionSec": 600,
+      "durationSec": 3600,
+      "progress": 16.7,
+      "playMethod": "transcode",
+      "transcode": {
+        "videoDirect": false, "audioDirect": true, "by": "jellyfin", "hardware": "qsv", "reasons": ["VideoCodecNotSupported"], "reasonText": null,
+        "videoCodec": "h264", "audioCodec": "aac", "container": "ts", "width": 1920, "height": 800, "framerate": 23.976, "progress": 12.5, "bitrateKbps": 8000
+      },
+      "media": { "container": "mkv", "videoCodec": "hevc", "width": 3840, "height": 1600, "resolution": "4K", "hdr": true, "audioCodec": "eac3", "audioChannels": 6, "bitrateKbps": 20640 },
+      "bitrateKbps": 8000,
+      "started": null,
+      "lastActivity": "2026-12-06T13:39:55Z"
+    },
+    {
+      "id": "77aa",
+      "source": "lightcone",
+      "state": "paused",
+      "user": { "id": null, "name": "Sam", "username": "sam" },
+      "device": { "id": "dev7", "name": "Firefox", "client": "Lightcone Web", "kind": "web", "version": "1", "address": "192.168.1.31" },
+      "item": { "id": "item3", "type": "movie", "title": "A Film", "seriesTitle": null, "season": null, "episode": null, "year": 2019, "artist": null, "album": null, "display": "A Film (2019)" },
+      "positionSec": 2700,
+      "durationSec": 7200,
+      "progress": 37.5,
+      "playMethod": "directplay",
+      "transcode": null,
+      "media": { "container": "mp4", "videoCodec": "h264", "width": 1920, "height": 1080, "resolution": "1080p", "hdr": false, "audioCodec": "aac", "audioChannels": 2, "bitrateKbps": 20640 },
+      "bitrateKbps": 20640,
+      "started": "2026-12-06T13:00:00Z",
+      "lastActivity": "2026-12-06T13:38:10Z",
+      "somethingNew": { "ignored": true }
+    }
+  ],
+  "users": [
+    { "id": "a1b2", "name": "Alex", "username": "alex", "role": "owner", "watching": 1, "lastPlayed": null }
+  ],
+  "libraries": {
+    "totals": { "movies": 812, "shows": 64, "episodes": 2931, "albums": 0, "tracks": 0, "artists": 0, "musicVideos": 0, "collections": 12, "books": 0 },
+    "items": [
+      { "id": "f137", "name": "Movies", "type": "movies", "count": 812, "childCount": null, "childType": null, "paths": ["/srv/media/Movies"] },
+      { "id": "9a0c", "name": "Shows", "type": "tvshows", "count": 64, "childCount": 2931, "childType": "episodes", "paths": ["/mnt/nas/Shows"] }
+    ]
+  },
+  "recentlyAdded": [],
+  "recentPlays": [
+    { "date": "2026-12-06T13:00:00Z", "user": { "id": null, "name": "Sam", "username": "sam" }, "item": null, "device": "Lightcone Web - Firefox", "text": "sam is playing A Film on Lightcone Web - Firefox" }
+  ],
+  "health": {
+    "host": { "cpus": 6, "load": [0.42, 0.37, 0.30], "memTotal": 16624377856, "memAvailable": 9123456789 },
+    "transcoding": { "hwAccel": "qsv", "gpu": "Intel UHD Graphics 630" },
+    "disks": [{ "path": "/srv", "total": 983349346304, "free": 512334512128, "network": false }],
+    "tasks": [{ "name": "Scan Media Library", "state": "running", "progress": 42.5 }],
+    "inbox": { "waiting": 0, "review": 1 },
+    "helper": { "helper": "2", "channel": "test" }
+  },
+  "warnings": [
+    { "level": "info", "code": "inbox-review", "message": "1 file waits in the Inbox for a decision." }
+  ]
+}

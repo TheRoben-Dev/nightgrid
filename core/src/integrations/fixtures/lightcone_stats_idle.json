@@ -1,0 +1,24 @@
+{
+  "generatedAt": "2026-12-06T13:45:00Z",
+  "server": {
+    "name": "mediabox",
+    "version": "0.1.0-test.5",
+    "channel": "test",
+    "install": "docker",
+    "uptimeSec": 120,
+    "update": { "available": true, "latest": "0.1.0-test.6", "checkedAt": "2026-12-06T12:00:00Z" },
+    "jellyfin": { "state": "starting", "version": null, "restartPending": false, "error": "Jellyfin did not answer on its internal port" },
+    "accounts": 4,
+    "devices": 7
+  },
+  "streams": { "active": 0, "playing": 0, "paused": 0, "directPlay": 0, "directStream": 0, "transcode": 0, "hwTranscode": 0, "bandwidthKbps": 0, "users": 0 },
+  "sessions": [],
+  "users": [],
+  "libraries": null,
+  "recentlyAdded": [],
+  "recentPlays": [],
+  "health": { "host": null, "transcoding": { "hwAccel": null, "gpu": null }, "disks": [], "tasks": null, "inbox": { "waiting": 0, "review": 0 }, "helper": null },
+  "warnings": [
+    { "level": "error", "code": "jellyfin-down", "message": "The media engine isn't running: Jellyfin did not answer on its internal port." }
+  ]
+}

@@ -1,6 +1,6 @@
 # Add app cards: Plex, Jellyfin, the *arr apps and more
 
-Bring other apps' live status into Nightgrid's Services board: what's playing on Plex, Jellyfin or Emby, the Sonarr and Radarr download queues, pending Overseerr requests, torrent and Usenet downloads, Immich, Nextcloud and Syncthing, NAS pools on TrueNAS, Synology and Unraid (or any NAS over read-only SNMP), your router and proxy, Grafana and Prometheus alerts, Frigate cameras, Gotify messages, game servers in AMP, Uptime Kuma monitors and links into Portainer. Keys and passwords stay in the OS keychain.
+Bring other apps' live status into Nightgrid's Services board: what's playing on Plex, Jellyfin, Emby or Lightcone, the Sonarr and Radarr download queues, pending Overseerr requests, torrent and Usenet downloads, Immich, Nextcloud and Syncthing, NAS pools on TrueNAS, Synology and Unraid (or any NAS over read-only SNMP), your router and proxy, Grafana and Prometheus alerts, Frigate cameras, Gotify messages, game servers in AMP, Uptime Kuma monitors and links into Portainer. Keys and passwords stay in the OS keychain.
 
 ![Integrations feeding the Services board.](fig:ng-integrations)
 
@@ -26,6 +26,7 @@ Bring other apps' live status into Nightgrid's Services board: what's playing on
 
 - [ ] **Plex**: the Plex token. Open any item in Plex Web, **…** → **Get Info** → **View XML**, and copy the `X-Plex-Token` value from the address. Shows now playing, transcodes and the server version. Server setup: [Plex Media Server](kb:apps/plex).
 - [ ] **Jellyfin** (Dashboard → API Keys → **+**) and **Emby** (Settings → Advanced → API Keys): now playing, transcodes, library counts and **Scan libraries**. See [Jellyfin](kb:apps/jellyfin).
+- [ ] **Lightcone Server** (0.1.0-test.5 or newer): a read-only **Monitor key** from Lightcone → Settings → Server → Monitoring → **New monitor key** (`lcm_…`), and the companion's URL on port 8650 (`http://server01:8650`). Who is watching what on which device, direct play or transcode (hardware or CPU, and why), bandwidth, library counts and Lightcone's own warnings. Read-only, no actions. See [Lightcone Server stats](kb:apps/lightcone).
 - [ ] **Tautulli** (Settings → Web Interface → API Key): Plex activity with quality, transcode decisions and bandwidth. Read-only.
 
 ## Part 3 · Media automation
