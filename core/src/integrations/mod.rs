@@ -17,7 +17,8 @@
 //!   **TrueNAS**, **Synology DSM**, **Unraid**, **Proxmox Backup Server**,
 //!   **OPNsense**, **UniFi Network**, **Nginx Proxy Manager**, **Grafana** and
 //!   **Prometheus** (1.13); **SNMP** (read-only health and disks, with
-//!   Synology's MIB when present; D-199).
+//!   Synology's MIB when present; D-199); **Lightcone Server** (its own
+//!   read-only stats API with a monitor key; D-213).
 //!
 //! The database stores the kind as text with no CHECK on it (0050): a kind is
 //! valid when [`IntegrationKind::parse`] knows it.
@@ -35,6 +36,7 @@ pub mod gotify;
 pub mod immich;
 pub mod jellyfin;
 pub mod kuma;
+pub mod lightcone;
 pub mod monitoring;
 pub mod netapps;
 pub mod nextcloud;
@@ -98,6 +100,7 @@ pub enum IntegrationKind {
     Grafana,
     Prometheus,
     Snmp,
+    Lightcone,
 }
 
 /// Whether a kind uses a token, password or API key from the keychain.
@@ -110,7 +113,7 @@ pub enum SecretUse {
 
 impl IntegrationKind {
     /// Every kind (tests save each one).
-    pub const ALL: [Self; 35] = [
+    pub const ALL: [Self; 36] = [
         Self::Plex,
         Self::Amp,
         Self::Kuma,
@@ -146,6 +149,7 @@ impl IntegrationKind {
         Self::Grafana,
         Self::Prometheus,
         Self::Snmp,
+        Self::Lightcone,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -185,6 +189,7 @@ impl IntegrationKind {
             Self::Grafana => "grafana",
             Self::Prometheus => "prometheus",
             Self::Snmp => "snmp",
+            Self::Lightcone => "lightcone",
         }
     }
 
@@ -226,6 +231,7 @@ impl IntegrationKind {
             Self::Grafana => "Grafana",
             Self::Prometheus => "Prometheus",
             Self::Snmp => "SNMP",
+            Self::Lightcone => "Lightcone",
         }
     }
 
@@ -266,6 +272,7 @@ impl IntegrationKind {
             "grafana" => Self::Grafana,
             "prometheus" => Self::Prometheus,
             "snmp" => Self::Snmp,
+            "lightcone" => Self::Lightcone,
             _ => return None,
         })
     }
@@ -451,7 +458,10 @@ pub async fn status_with_device(
         kind => {
             let key = secret.filter(|s| !s.is_empty());
             if kind.secret_use() == SecretUse::Required && key.is_none() {
-                return Err(format!("no {} API key saved", kind.label()));
+                return Err(match kind {
+                    IntegrationKind::Lightcone => format!("no Lightcone monitor key saved. {}", lightcone::KEY_HINT),
+                    _ => format!("no {} API key saved", kind.label()),
+                });
             }
             app_status(i, key.unwrap_or(""), device_id).await.map(IntegrationStatus::App)
         }
@@ -482,6 +492,7 @@ async fn app_status(
         K::Opnsense | K::Unifi | K::Npm => netapps::status(i, key).await,
         K::Grafana | K::Prometheus => monitoring::status(i, key).await,
         K::Snmp => snmp::status(i, key).await,
+        K::Lightcone => lightcone::status(i, key).await,
         K::Plex | K::Amp | K::Kuma | K::Portainer | K::Pihole | K::Adguard => {
             Err("this integration has its own status".into())
         }
@@ -716,7 +727,8 @@ mod tests {
                 | IntegrationKind::Npm
                 | IntegrationKind::Grafana
                 | IntegrationKind::Prometheus
-                | IntegrationKind::Snmp => {}
+                | IntegrationKind::Snmp
+                | IntegrationKind::Lightcone => {}
             }
         }
         let mut s = Store::open_in_memory().unwrap();

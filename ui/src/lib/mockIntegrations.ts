@@ -45,6 +45,7 @@ add({ kind: "amp", name: "Game servers", baseUrl: "http://server01:8080", userna
 add({ kind: "kuma", name: "Uptime Kuma", baseUrl: "http://server02:3001", slug: "home" });
 add({ kind: "pihole", name: "Pi-hole", baseUrl: "http://192.168.1.2" }, "pw");
 add({ kind: "jellyfin", name: "Jellyfin", baseUrl: "http://server01:8096" }, "key");
+add({ kind: "lightcone", name: "Lightcone", baseUrl: "http://server01:8650" }, "lcm_mock");
 add({ kind: "sonarr", name: "Sonarr", baseUrl: "http://server01:8989" }, "key");
 add({ kind: "overseerr", name: "Requests", baseUrl: "http://server01:5055" }, "key");
 add({ kind: "qbittorrent", name: "qBittorrent", baseUrl: "http://server01:8080", username: "admin" }, "pw");
@@ -160,6 +161,25 @@ function appStatus(kind: string): AppStatus {
           { id: "s2", title: "A Film (2019)", meta: "bob · Web · DirectPlay", state: "idle", progress: 61, actions: [] },
         ],
         actions: [act("scan", "Scan libraries")],
+      };
+    case "lightcone":
+      return {
+        ...base,
+        version: "0.1.0-test.5 (Jellyfin 10.11.4)",
+        summary: "2 streams · 1 transcoding (1 HW)",
+        tiles: [
+          { label: "Streams", value: "2" },
+          { label: "Bandwidth", value: "28.6 Mbps" },
+          { label: "Movies", value: "812" },
+          { label: "Shows", value: "64" },
+          { label: "Episodes", value: "2931" },
+        ],
+        rowsTitle: "Now playing",
+        rows: [
+          { id: "5f1c", title: "Example Show · S01E01 · Pilot", meta: "Alex · Living room Deck · Lightcone · Transcode (QSV) · 4K hevc HDR → 800p h264 (video codec not supported)", state: "active", progress: 16.7, actions: [] },
+          { id: "77aa", title: "A Film (2019)", meta: "Sam · Firefox · Lightcone Web · Direct play · 1080p", state: "idle", progress: 37.5, actions: [] },
+        ],
+        notes: ["1 file waits in the Inbox for a decision."],
       };
     case "overseerr":
     case "jellyseerr":

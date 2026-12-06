@@ -90,6 +90,14 @@ export const KIND_META: Record<IntegrationKind, KindMeta> = {
     placeholder: "http://server01:8096",
     secret: apiKey("Emby: Settings → Advanced → API Keys."),
   },
+  lightcone: {
+    label: "LIGHTCONE",
+    name: "Lightcone",
+    group: "Media",
+    help: "Lightcone Server stats: who is watching what on which device, direct play or transcode (and why), bandwidth, library counts and the server's health warnings. Read-only: needs a monitor key from Lightcone → Settings → Server → Monitoring.",
+    placeholder: "http://server01:8650",
+    secret: { label: "Monitor key", hint: "Kept in the OS keychain only. Lightcone: Settings → Server → Monitoring → New monitor key (starts with lcm_)." },
+  },
   tautulli: {
     label: "TAUTULLI",
     name: "Tautulli",

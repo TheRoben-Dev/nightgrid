@@ -241,6 +241,7 @@ export const CATALOG: CatalogEntry[] = [
   { id: "apps/memos", shelf: "apps", title: "Memos quick notes", cat: "productivity" },
   { id: "apps/firefly-iii", shelf: "apps", title: "Firefly III finances", cat: "productivity" },
   { id: "apps/jellyseerr", shelf: "apps", title: "Jellyseerr media requests", cat: "media" },
+  { id: "apps/lightcone", shelf: "apps", title: "Lightcone Server stats", cat: "media" },
   { id: "apps/kavita", shelf: "apps", title: "Kavita comics and manga reader", cat: "media" },
   { id: "apps/tdarr", shelf: "apps", title: "Tdarr library transcoding", cat: "media" },
   { id: "apps/node-red", shelf: "apps", title: "Node-RED flows", cat: "smarthome" },
