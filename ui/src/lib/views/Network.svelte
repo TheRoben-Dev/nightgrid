@@ -293,7 +293,7 @@
           <span class="miss" data-guide="netmap-diff"> · differs from the expected map: {diff.missing.length} missing, {diff.unexpected.length} not in it</span>
         {:else}<span class="ok"> · matches the expected map</span>{/if}
       {/if}
-      {#each netmap.result.notes as n (n)}<span class="note"> · {n}</span>{/each}
+      {#each netmap.result.notes as n, i (i)}<span class="note"> · {n}</span>{/each}
     </p>
   {:else}
     <p class="meta muted">Nothing is scanned until you click <strong>Scan</strong>. Select a node marked ◉ (a host that answers, or this computer) and the scan runs from there: it reads that machine's neighbour table, mDNS, Tailscale peers and router port forwards; it doesn't probe anything outside your network.</p>

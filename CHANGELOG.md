@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
+## [Unreleased]
+
+### Fixed
+- **Package updates no longer blank the panel on multiarch hosts.** A host with two architectures (amd64 and i386 for Steam or Wine, arm64 and armhf on a Pi, x86_64 and i686 on dnf) lists the same package once per architecture, and System → UPDATES and Fleet → Updates stopped drawing. The second one is now named the way the package manager names it (`libc6:i386`, `glibc.i686`), so it can be held or updated on its own.
+- **Lists that repeat an entry don't break their view.** Notes, warnings, domains, addresses, tags, integration instances and other lists read from hosts could show the same text twice, which stopped the whole view from drawing. They now show both.
+- **Dashboard command widgets stop refreshing when they leave the screen.** Switching dashboards quickly could leave a widget's timer running in the background, so the command kept running on the host every interval.
+- **Fleet → Disks fits a small window.** At the minimum window size the What's growing button and the notes under a volume ran off the card; the sparkline now steps aside and the forecast wraps.
+- **Export diagnostics from the command palette tells you where the file went.** It used to save silently and say nothing if it failed; it now opens the Settings button, which shows the path or the reason.
+- **"1 days" and friends.** Certificate, expiry, Windows update and disk-forecast messages say "1 day", "1 hour", "today" and "a day ago" instead of "1 days" or "0 days".
+- **The sidebar shows the right version while the app starts.** It briefly showed an old hard-coded number before the backend answered.
+- **The Windows note for System → JOURNAL names the right checkbox** (Security log, not "Read all").
+
+### Changed
+- **Docker, stacks and Node views pause their polling while the window is hidden** (in the tray or minimised), so a hidden Nightgrid doesn't keep running SSH commands nobody sees. They pick up again on their next refresh once the window is back.
+
 ## [1.29.0] "Midnight Pulse" - 2026-12-06
 
 ### Added

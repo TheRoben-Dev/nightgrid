@@ -240,7 +240,7 @@
                   <table class="pkgs">
                     <thead><tr><th>PACKAGE</th><th>INSTALLED</th><th>AVAILABLE</th><th>FROM</th><th></th></tr></thead>
                     <tbody>
-                      {#each rep.updates as p (p.name)}
+                      {#each rep.updates as p, i (`${p.name}|${i}`)}
                         {@const place = p.held ? packageHoldPlace(rep, p.name, mine) : null}
                         <tr class:sec={!p.held && /security/i.test(p.repo ?? "")} class:heldrow={p.held}>
                           <td>{p.name}{#if p.held}<span class="chip held" title={place === "nightgrid" ? "Held in Nightgrid: left out of Nightgrid's upgrades" : "Held on the host: every tool leaves it alone"}>HELD</span>{/if}</td>
@@ -267,7 +267,7 @@
                   {#if quiet.length}
                     <p class="muted small heldlist">
                       Also held, nothing new for them right now:
-                      {#each quiet as n (n)}
+                      {#each quiet as n, i (i)}
                         <span class="chip held">{n}</span><button type="button" class="btn ghost tiny" disabled={pkgBusy !== null} onclick={() => setPkg(r.host.id, n, false, null)}>Release</button>
                       {/each}
                     </p>

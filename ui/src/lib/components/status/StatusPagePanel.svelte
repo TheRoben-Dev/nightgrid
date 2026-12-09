@@ -115,7 +115,7 @@
     {#if info.error}<p class="error-text">{info.error}</p>{/if}
     {#if info.running && info.urls.length}
       <div class="links" data-guide="status-page-links">
-        {#each info.urls as u (u)}
+        {#each info.urls as u, i (i)}
           <div class="link">
             <code class="url">{revealed ? u : maskUrl(u)}</code>
             <button type="button" class="btn ghost tiny" onclick={() => copy(u)}>{copied === u ? "Copied" : "Copy"}</button>

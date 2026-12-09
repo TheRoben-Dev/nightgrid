@@ -344,7 +344,7 @@
     {@const c = automation.confirm}
     <form id="auto-confirm" class="confirm" onsubmit={(e) => (e.preventDefault(), confirmOk && automation.go())}>
       <p><strong>{c.title === "command" ? "This command" : c.title}</strong> will run on <strong>{c.hostNames.length === 1 ? c.hostNames[0] : `${c.hostNames.length} hosts`}</strong> and includes:</p>
-      <ul class="dl">{#each c.destructive as d (d)}<li><code>{d}</code></li>{/each}</ul>
+      <ul class="dl">{#each c.destructive as d, i (i)}<li><code>{d}</code></li>{/each}</ul>
       {#if c.hostNames.length > 1}<p class="hostlist">{c.hostNames.join(", ")}</p>{/if}
       {#if c.word}
         <label class="field">

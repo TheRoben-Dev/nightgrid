@@ -60,7 +60,7 @@
       <p class="foot muted">{s.server}{s.version ? ` · v${s.version}` : ""}</p>
     {:else if s.kind === "amp"}
       <ul class="rows">
-        {#each s.instances as inst (inst.name)}
+        {#each s.instances as inst, ii (`${inst.name}|${ii}`)}
           <li class="amp">
             <span class="dot {inst.running && inst.state === 'ready' ? 'playing' : inst.running ? 'buffering' : 'off'}" aria-hidden="true"></span>
             <span class="main" title="{inst.friendlyName} ({inst.name})">{inst.friendlyName || inst.name}</span>
@@ -110,7 +110,7 @@
     {:else if s.kind === "app"}
       {#if s.tiles.length}
         <div class="tiles">
-          {#each s.tiles as t (t.label)}<span><b>{t.value}</b> {t.label.toLowerCase()}</span>{/each}
+          {#each s.tiles as t, i (`${t.label}|${i}`)}<span><b>{t.value}</b> {t.label.toLowerCase()}</span>{/each}
         </div>
       {/if}
       {#if s.notes.length}

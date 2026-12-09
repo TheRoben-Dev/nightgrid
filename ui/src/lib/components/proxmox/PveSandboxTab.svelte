@@ -25,7 +25,7 @@
   {#if proxmox.sandboxNotes}
     <div class="notes" role="status">
       <strong class="small">Sandbox {proxmox.sandboxNotes.vmid}:</strong>
-      <ul>{#each proxmox.sandboxNotes.notes as n (n)}<li class="small">{n}</li>{/each}</ul>
+      <ul>{#each proxmox.sandboxNotes.notes as n, i (i)}<li class="small">{n}</li>{/each}</ul>
       <button type="button" class="x" aria-label="Dismiss" onclick={() => (proxmox.sandboxNotes = null)}>×</button>
     </div>
   {/if}
@@ -39,7 +39,7 @@
         <span class="name">
           <span class="kind">{g.kind === "qemu" ? "VM" : "CT"}</span>
           <button type="button" class="gname" onclick={() => proxmox.openGuest(g, "hardware")} title="Hardware: reconnect its network when you keep it">{g.name || "(no name)"}</button>
-          {#each ownTags(g.tags) as t (t)}<span class="tag">{t}</span>{/each}
+          {#each ownTags(g.tags) as t, i (i)}<span class="tag">{t}</span>{/each}
           <span class="muted small">copy of {nameOf(s.source)} on {g.node}</span>
         </span>
         <span class="state {g.status === 'running' ? 'ok' : 'muted'}">{g.status.toUpperCase()}</span>

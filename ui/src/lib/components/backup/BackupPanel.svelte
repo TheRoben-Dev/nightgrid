@@ -219,7 +219,7 @@
     <form id="backup-import" onsubmit={(e) => (e.preventDefault(), void doImport())}>
       <p class="path data">{preview.path}</p>
       <p class="muted small">Made by Nightgrid {s.appVersion} on {fmtDate(s.createdAt)}.</p>
-      <ul class="contents">{#each summaryLines(s) as l (l)}<li>{l}</li>{/each}</ul>
+      <ul class="contents">{#each summaryLines(s) as l, i (i)}<li>{l}</li>{/each}</ul>
       <div class="modes" role="radiogroup" aria-label="Import mode">
         <button type="button" role="radio" aria-checked={mode === "merge"} class="mode" class:active={mode === "merge"} onclick={() => (mode = "merge")}>
           <span class="name">MERGE</span>

@@ -223,7 +223,7 @@
           <div class="line">
             <label class="field"><span class="label">SOURCE</span><input class="input mono" list="pve-fw-addrs" bind:value={r.source} placeholder="any" spellcheck="false" /></label>
             <label class="field"><span class="label">DESTINATION</span><input class="input mono" list="pve-fw-addrs" bind:value={r.dest} placeholder="any" spellcheck="false" /></label>
-            <datalist id="pve-fw-addrs">{#each addrs as a (a)}<option value={a}></option>{/each}</datalist>
+            <datalist id="pve-fw-addrs">{#each addrs as a, i (i)}<option value={a}></option>{/each}</datalist>
             {#if !r.macro}
               <label class="field"><span class="label">PROTOCOL</span><input class="input mono narrow" list="pve-fw-protos" bind:value={r.proto} placeholder="any" spellcheck="false" /></label>
               <datalist id="pve-fw-protos"><option value="tcp"></option><option value="udp"></option><option value="icmp"></option><option value="ipv6-icmp"></option></datalist>

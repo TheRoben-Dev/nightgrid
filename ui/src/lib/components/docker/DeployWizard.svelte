@@ -222,7 +222,7 @@
         {#if form.env.length}<label class="small"><input type="checkbox" bind:checked={reveal} /> Show values</label>{/if}
       </div>
     </div>
-    {#each problems as p (p)}<p class="error-text small">{p}</p>{/each}
+    {#each problems as p, i (i)}<p class="error-text small">{p}</p>{/each}
   {:else if step === "review"}
     <div class="grid2">
       <label class="field"

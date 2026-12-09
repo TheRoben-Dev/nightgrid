@@ -97,7 +97,7 @@
         {#if quiet.length}
           <p class="muted pad heldlist">
             Held, nothing new for them:
-            {#each quiet as n (n)}<span class="tag">{n}</span><button type="button" class="btn ghost tiny" disabled={busy !== null || run?.running} onclick={() => setHold(n, false, null)}>Release</button>{/each}
+            {#each quiet as n, i (i)}<span class="tag">{n}</span><button type="button" class="btn ghost tiny" disabled={busy !== null || run?.running} onclick={() => setHold(n, false, null)}>Release</button>{/each}
           </p>
         {/if}
       {/if}
@@ -107,7 +107,7 @@
             {#if win}<tr><th>UPDATE</th><th></th><th>ARTICLE</th><th>CATEGORY</th><th></th></tr>{:else}<tr><th>PACKAGE</th><th>INSTALLED</th><th>AVAILABLE</th><th>FROM</th><th></th></tr>{/if}
           </thead>
           <tbody>
-            {#each r.updates as p (p.name)}
+            {#each r.updates as p, i (`${p.name}|${i}`)}
               {@const place = p.held ? packageHoldPlace(r, p.name, mine) : null}
               <tr class:sec={!p.held && (p.repo ?? "").includes("security")} class:heldrow={p.held}>
                 <td class="name">{p.name}{#if p.held}<span class="tag" title={place === "nightgrid" ? "Held in Nightgrid: left out of Nightgrid's upgrades" : win ? "Hidden in Windows Update" : "Held on the host: every tool leaves it alone"}>HELD</span>{/if}</td>

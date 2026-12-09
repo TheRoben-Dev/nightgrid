@@ -194,7 +194,7 @@
             <span class="name">
               <span class="kind">{g.kind === "qemu" ? "VM" : "CT"}</span>
               <button type="button" class="gname" title="Snapshots and backups" onclick={() => proxmox.openGuest(g)}>{g.name || "(no name)"}</button>
-              {#each g.tags as t (t)}<span class="tag">{t}</span>{/each}
+              {#each g.tags as t, i (i)}<span class="tag">{t}</span>{/each}
               {#if g.template}<span class="tag muted">TEMPLATE</span>{/if}
               {#if g.lock}<span class="tag warn" title="An operation holds this guest">LOCK: {g.lock}</span>{/if}
               {#if g.hastate}<span class="tag" title="Managed by HA">HA {g.hastate}</span>{/if}

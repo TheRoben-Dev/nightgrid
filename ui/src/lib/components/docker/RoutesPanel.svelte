@@ -90,7 +90,7 @@
           {@const tone = certTone(x, now, warnDays)}
           <div class="row {tone}" role="row">
             <span class="dom">
-              {#each x.domains as d (d)}
+              {#each x.domains as d, di (di)}
                 {#if d.includes(".") && !d.startsWith(":")}
                   <button type="button" class="link" title="Open {x.tls ? 'https' : 'http'}://{d} in your browser" onclick={() => void openExternal(`${x.tls ? "https" : "http"}://${d}`)}>{d}</button>
                 {:else}<code>{d}</code>{/if}

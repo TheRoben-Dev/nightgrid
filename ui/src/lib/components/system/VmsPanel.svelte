@@ -37,7 +37,7 @@
     </p>
   {/if}
   {#if vms.error}<p class="error-text">{vms.error}</p>{/if}
-  {#each r?.notes ?? [] as n (n)}<p class="muted note">{n}</p>{/each}
+  {#each r?.notes ?? [] as n, i (i)}<p class="muted note">{n}</p>{/each}
 
   <div class="grid">
     {#if !r && vms.loading}

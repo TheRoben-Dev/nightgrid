@@ -136,14 +136,42 @@ pub fn check_command() -> String {
 
 fn parse_apt(text: &str) -> Vec<PackageUpdate> {
     // bash/jammy-updates 5.1-6ubuntu1.1 amd64 [upgradable from: 5.1-6ubuntu1]
-    text.lines()
+    let list = text
+        .lines()
         .filter(|l| l.contains("[upgradable from:"))
         .filter_map(|l| {
             let mut it = l.split_whitespace();
             let (name, repo) = it.next()?.split_once('/')?;
             let available = it.next()?.to_owned();
+            let arch = it.next().unwrap_or("").to_owned();
             let current = l.split("[upgradable from:").nth(1).map(|s| s.trim().trim_end_matches(']').trim().to_owned());
-            Some(PackageUpdate { name: name.to_owned(), current, available, repo: Some(repo.to_owned()), held: false })
+            Some((
+                PackageUpdate { name: name.to_owned(), current, available, repo: Some(repo.to_owned()), held: false },
+                arch,
+            ))
+        })
+        .collect::<Vec<_>>();
+    qualify_arches(list, ':')
+}
+
+/// A package upgradable for two architectures (multiarch apt: `libc6` amd64
+/// and i386; dnf: x86_64 and i686) is listed once per architecture under the
+/// same name. The first one keeps the plain name and the others get the
+/// manager's own qualifier (`libc6:i386`, `glibc.i686`), so every row has its
+/// own name and holds name the right package.
+fn qualify_arches(list: Vec<(PackageUpdate, String)>, sep: char) -> Vec<PackageUpdate> {
+    let mut first_arch: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    for (p, arch) in &list {
+        first_arch.entry(p.name.clone()).or_insert_with(|| arch.clone());
+    }
+    let mut seen = std::collections::HashSet::new();
+    list.into_iter()
+        .filter_map(|(mut p, arch)| {
+            if first_arch.get(&p.name).is_some_and(|a| *a != arch) && !arch.is_empty() {
+                p.name = format!("{}{sep}{arch}", p.name);
+            }
+            // The same name and architecture twice (a repeated line) is one update.
+            seen.insert(p.name.clone()).then_some(p)
         })
         .collect()
 }
@@ -169,19 +197,22 @@ fn parse_dnf(text: &str) -> Vec<PackageUpdate> {
         match toks.len() {
             1 if toks[0].contains('.') => carry = Some(toks[0].to_owned()),
             3 if toks[0].contains('.') => {
-                let name = toks[0].rsplit_once('.').map_or(toks[0], |(n, _)| n);
-                out.push(PackageUpdate {
-                    name: name.to_owned(),
-                    current: None,
-                    available: toks[1].to_owned(),
-                    repo: Some(toks[2].to_owned()),
-                    held: false,
-                });
+                let (name, arch) = toks[0].rsplit_once('.').unwrap_or((toks[0], ""));
+                out.push((
+                    PackageUpdate {
+                        name: name.to_owned(),
+                        current: None,
+                        available: toks[1].to_owned(),
+                        repo: Some(toks[2].to_owned()),
+                        held: false,
+                    },
+                    arch.to_owned(),
+                ));
             }
             _ => {}
         }
     }
-    out
+    qualify_arches(out, '.')
 }
 
 fn parse_pacman(text: &str) -> Vec<PackageUpdate> {
@@ -457,6 +488,20 @@ pub fn reboot_command() -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn multiarch_packages_get_their_own_names() {
+        let apt = parse_apt(
+            "libc6/jammy-updates 2.35-0ubuntu3.8 amd64 [upgradable from: 2.35-0ubuntu3.7]\n\
+             libc6/jammy-updates 2.35-0ubuntu3.8 i386 [upgradable from: 2.35-0ubuntu3.7]\n\
+             bash/jammy-updates 5.1-6ubuntu1.1 amd64 [upgradable from: 5.1-6ubuntu1]\n",
+        );
+        let names: Vec<&str> = apt.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["libc6", "libc6:i386", "bash"]);
+        let dnf = parse_dnf("glibc.x86_64   2.34-100.el9   baseos\nglibc.i686   2.34-100.el9   baseos\nglibc.i686   2.34-100.el9   baseos\n");
+        let names: Vec<&str> = dnf.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["glibc", "glibc.i686"]);
+    }
 
     fn report(list: &str, reboot: &str) -> UpdatesReport {
         parse_check(&format!("{list}{SECTION}\n{reboot}"))

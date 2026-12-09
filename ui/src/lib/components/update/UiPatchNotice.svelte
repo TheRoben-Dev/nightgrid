@@ -9,7 +9,7 @@
     <div class="head"><span class="tag">INTERFACE FIX</span><b>Ready to apply</b></div>
     {#if w.notes.length}
       <ul>
-        {#each w.notes.slice(0, 4) as n (n)}<li>{n}</li>{/each}
+        {#each w.notes.slice(0, 4) as n, i (i)}<li>{n}</li>{/each}
       </ul>
     {:else}
       <p>Interface fixes for this version were downloaded and verified.</p>
