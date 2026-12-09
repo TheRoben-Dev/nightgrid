@@ -630,7 +630,7 @@ pub fn parse_rfc3339(s: &str) -> Option<i64> {
         Some(b'Z') | None => 0,
         Some(b'+' | b'-') if rest.len() >= 6 => {
             let sign = if rest.starts_with('-') { -1 } else { 1 };
-            sign * (rest[1..3].parse::<i64>().ok()? * 3600 + rest[4..6].parse::<i64>().ok()? * 60)
+            sign * (rest.get(1..3)?.parse::<i64>().ok()? * 3600 + rest.get(4..6)?.parse::<i64>().ok()? * 60)
         }
         _ => return None,
     };

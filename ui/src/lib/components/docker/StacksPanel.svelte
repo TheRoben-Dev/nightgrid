@@ -21,7 +21,7 @@
   onMount(() => {
     holds.ensure();
     void stacks.load();
-    const t = setInterval(() => void stacks.load(true), 15000);
+    const t = setInterval(() => !document.hidden && void stacks.load(true), 15000);
     return () => clearInterval(t);
   });
 

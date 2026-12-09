@@ -293,7 +293,10 @@ pub fn report(json: &str) -> SystemResult<SecurityReport> {
             Some("Run Windows Update (Settings → Windows Update, or `sconfig` on Server Core)."),
             15,
         ),
-        Some(d) => check("updates", "Updates are recent", CheckStatus::Pass, format!("An update was installed {d} days ago."), None, 15),
+        Some(d) => check("updates", "Updates are recent", CheckStatus::Pass, match d {
+            0 => "An update was installed today.".to_owned(),
+            d => format!("An update was installed {} ago.", crate::words::days(d)),
+        }, None, 15),
     });
 
     // UAC.

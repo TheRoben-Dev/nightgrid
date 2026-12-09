@@ -227,7 +227,10 @@ export function fillText(f: MountForecast): string {
   if (f.perDay == null) return (f.spanDays ?? 0) < 1 ? "learning (needs a day of history)" : "not enough history";
   if (f.daysLeft == null) return "not growing";
   const d = f.daysLeft;
-  if (d < 1) return `full in about ${Math.max(1, Math.round(d * 24))} hours`;
+  if (d < 1) {
+    const h = Math.max(1, Math.round(d * 24));
+    return `full in about ${h} hour${h === 1 ? "" : "s"}`;
+  }
   if (d >= 365) return "full in over a year";
   return `full in about ${Math.floor(d)} day${Math.floor(d) === 1 ? "" : "s"}`;
 }
