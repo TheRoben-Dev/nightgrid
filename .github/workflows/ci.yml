@@ -210,6 +210,11 @@ jobs:
             if ! grep -q "^CMAKE_ROOT:INTERNAL=.*cmake-$ver" "$c" && ! grep -q "^CMAKE_ROOT:INTERNAL=.*/share/cmake$" "$c"; then
               echo "dropping $(dirname "$c") (not CMake $ver)"
               rm -rf "$(dirname "$c")"
+            elif grep -q "^LLAMA_OPENSSL:" "$c" && ! grep -q "^CMAKE_DISABLE_FIND_PACKAGE_OpenSSL:.*=TRUE" "$c"; then
+              # Configured before llama.cpp's OpenSSL lookup was turned off
+              # (Tauri build step): a cached dir keeps the old lookup.
+              echo "dropping $(dirname "$c") (llama.cpp configured with OpenSSL)"
+              rm -rf "$(dirname "$c")"
             fi
           done
 
