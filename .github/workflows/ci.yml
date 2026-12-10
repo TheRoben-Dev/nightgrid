@@ -263,6 +263,11 @@ jobs:
           # unsigned (and without self-update artifacts) otherwise.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # llama.cpp's bundled HTTP client looks for OpenSSL, and Homebrew's
+          # openssl@4 on the macOS runner (image 20261207) is found without its
+          # SSL target, which fails CMake. Nightgrid downloads the model itself
+          # and runs llama.cpp offline, so it never needs llama.cpp's HTTPS.
+          CMAKE_DISABLE_FIND_PACKAGE_OpenSSL: "TRUE"
         run: |
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
             pnpm tauri build --bundles ${{ matrix.bundles }} --config '{"bundle":{"createUpdaterArtifacts":true,"externalBin":["binaries/nightgrid-tailnet"]}}'
