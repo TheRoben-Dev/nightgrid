@@ -525,6 +525,7 @@ export type { AuthNotice, HostAuthNotice, LogEventView, LogNote, PlatformSupport
 export type { LinkRequest, AutostartInfo, DesktopLinkView };
 
 import type { RenderInfo, RenderInfo_Serialize, RenderMode } from "./bindings";
+import { APP_VERSION } from "./appVersion";
 export type { RenderInfo, RenderMode };
 
 /** Not on Linux, or the browser preview: no rendering choice. */
@@ -1079,7 +1080,7 @@ const MOCK_KEY = "nightgrid.mock.settings";
 const mock = {
   async appInfo(): Promise<AppInfo> {
     return {
-      version: "0.10.63-web",
+      version: `${APP_VERSION}-web`,
       os: "browser",
       arch: "n/a",
       dataDir: "(browser)",

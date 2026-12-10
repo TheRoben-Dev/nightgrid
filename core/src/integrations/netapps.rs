@@ -249,7 +249,7 @@ pub fn build_npm(hosts: &Value, certs: &Value, now: i64) -> AppStatus {
             st.notes.push(if days < 0 {
                 format!("Certificate {name} expired")
             } else {
-                format!("Certificate {name} expires in {days} days")
+                format!("Certificate {name} expires in {}", crate::words::days(days))
             });
         }
     }

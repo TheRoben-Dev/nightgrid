@@ -210,6 +210,11 @@ jobs:
             if ! grep -q "^CMAKE_ROOT:INTERNAL=.*cmake-$ver" "$c" && ! grep -q "^CMAKE_ROOT:INTERNAL=.*/share/cmake$" "$c"; then
               echo "dropping $(dirname "$c") (not CMake $ver)"
               rm -rf "$(dirname "$c")"
+            elif grep -q "^LLAMA_OPENSSL:" "$c" && ! grep -q "^CMAKE_DISABLE_FIND_PACKAGE_OpenSSL:.*=TRUE" "$c"; then
+              # Configured before llama.cpp's OpenSSL lookup was turned off
+              # (Tauri build step): a cached dir keeps the old lookup.
+              echo "dropping $(dirname "$c") (llama.cpp configured with OpenSSL)"
+              rm -rf "$(dirname "$c")"
             fi
           done
 
@@ -263,6 +268,11 @@ jobs:
           # unsigned (and without self-update artifacts) otherwise.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # llama.cpp's bundled HTTP client looks for OpenSSL, and Homebrew's
+          # openssl@4 on the macOS runner (image 20261207) is found without its
+          # SSL target, which fails CMake. Nightgrid downloads the model itself
+          # and runs llama.cpp offline, so it never needs llama.cpp's HTTPS.
+          CMAKE_DISABLE_FIND_PACKAGE_OpenSSL: "TRUE"
         run: |
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
             pnpm tauri build --bundles ${{ matrix.bundles }} --config '{"bundle":{"createUpdaterArtifacts":true,"externalBin":["binaries/nightgrid-tailnet"]}}'

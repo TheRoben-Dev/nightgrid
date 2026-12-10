@@ -245,10 +245,10 @@
       {#each s.crontabs as c (c.user)}<li><span class="k">CRON</span> {c.user || "login user"} <span class="muted">{c.lines} line{c.lines === 1 ? "" : "s"}</span></li>{/each}
       {#if s.timers.length}<li><span class="k">TIMERS</span> {s.timers.join(", ")}</li>{/if}
       {#if s.firewall}<li><span class="k">FIREWALL</span> {s.firewall} <span class="muted">{s.firewallRules} rule{s.firewallRules === 1 ? "" : "s"}</span></li>{/if}
-      {#each s.proxies as p (p)}<li><span class="k">PROXY</span> {p}</li>{/each}
-      {#each s.manual ?? [] as m (m)}<li><span class="k">BY HAND</span> {m}</li>{/each}
+      {#each s.proxies as p, i (i)}<li><span class="k">PROXY</span> {p}</li>{/each}
+      {#each s.manual ?? [] as m, i (i)}<li><span class="k">BY HAND</span> {m}</li>{/each}
     </ul>
-    {#each s.notes as n (n)}<p class="warn small">⚠ {n}</p>{/each}
+    {#each s.notes as n, i (i)}<p class="warn small">⚠ {n}</p>{/each}
   </div>
 {/snippet}
 

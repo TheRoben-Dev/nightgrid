@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP_VERSION } from "./lib/appVersion";
   import { platform } from "./lib/stores/platform.svelte";
   import { onMount } from "svelte";
   import PairAskDialog from "./lib/components/sync/PairAskDialog.svelte";
@@ -325,7 +326,7 @@
 {#if settings.value.scanlines}<div class="scanlines" aria-hidden="true"></div>{/if}
 
 <div class="shell" class:booted>
-  <LeftRail version={info?.version ?? "0.10.63"} />
+  <LeftRail version={info?.version ?? APP_VERSION} />
   <div class="main">
     <TopBar />
     <UpsCountdown />

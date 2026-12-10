@@ -203,7 +203,7 @@
 <Modal open={system.confirmUpgrade} title="UPGRADE PACKAGES" tone="danger" width={560} onclose={() => (system.confirmUpgrade = false)}>
   <p>Install <strong>{upCount}</strong> package upgrade{upCount === 1 ? "" : "s"} on <strong>{hostName}</strong>?</p>
   <ul class="targets">
-    {#each (system.updates?.updates ?? []).filter((u) => !u.held).slice(0, 12) as p (p.name)}
+    {#each (system.updates?.updates ?? []).filter((u) => !u.held).slice(0, 12) as p, i (`${p.name}|${i}`)}
       <li><code>{p.name}</code> <span class="muted">{p.current ?? ""} → {p.available}</span></li>
     {/each}
     {#if upCount > 12}<li class="muted">…and {upCount - 12} more</li>{/if}

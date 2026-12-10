@@ -125,7 +125,7 @@
       .nodeRelease()
       .then((r) => (release = r))
       .catch((e) => (releaseErr = errorText(e)));
-    const t = setInterval(load, 15_000);
+    const t = setInterval(() => !document.hidden && void load(), 15_000);
     return () => clearInterval(t);
   });
 

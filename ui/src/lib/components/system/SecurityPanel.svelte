@@ -118,7 +118,7 @@
                   <p class="fix">
                     {#each inline(c.fix) as t, i (i)}{#if t.kind === "code"}<code>{t.text}</code>{:else if t.kind === "bold"}<b>{t.text}</b>{:else}{t.text}{/if}{/each}
                   </p>
-                  {#each commands(c.fix) as cmd (cmd)}
+                  {#each commands(c.fix) as cmd, i (i)}
                     <button type="button" class="btn ghost tiny copy" onclick={() => void copy(cmd)}>{copied === cmd ? "Copied" : `Copy: ${cmd}`}</button>
                   {/each}
                 {/if}

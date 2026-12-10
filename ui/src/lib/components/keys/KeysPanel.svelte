@@ -308,7 +308,7 @@
   {#if fromKey && toKey}
     <p>Replace <strong>{keyLabel(fromKey)}</strong> with <strong>{keyLabel(toKey)}</strong> on:</p>
     <ul class="targets">
-      {#each rotNames as n (n)}<li>{n}</li>{/each}
+      {#each rotNames as n, i (i)}<li>{n}</li>{/each}
     </ul>
     <p class="muted">
       One host at a time: add {keyLabel(toKey)}, log in with only it{switchHosts ? ", point Nightgrid at it" : ""}{removeOld ? `, then remove ${keyLabel(fromKey)}` : ""}. A host where a step fails keeps its old key.

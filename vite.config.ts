@@ -32,6 +32,8 @@ function uiBuilt(): number {
 const uiSrc = fileURLToPath(new URL("./ui/src", import.meta.url));
 const svelteVersion = (JSON.parse(readFileSync(new URL("./node_modules/svelte/package.json", import.meta.url), "utf8")) as { version: string }).version;
 const built = uiBuilt();
+/** The app version the interface is built for (the release train sets it in package.json). */
+const appVersion = (JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 const host = process.env.TAURI_DEV_HOST;
 
@@ -39,7 +41,7 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig({
   root: "ui",
   plugins: [freezeSafe(), svelte(), hostModules({ uiSrc, built, svelte: svelteVersion })],
-  define: { __KB_VERSION__: JSON.stringify(kbVersion()), __UI_BUILT__: JSON.stringify(built) },
+  define: { __KB_VERSION__: JSON.stringify(kbVersion()), __UI_BUILT__: JSON.stringify(built), __APP_VERSION__: JSON.stringify(appVersion) },
   clearScreen: false,
   server: {
     port: 1420,

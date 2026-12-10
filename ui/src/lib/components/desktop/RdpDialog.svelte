@@ -20,7 +20,7 @@
     {:else}
       {#if a.found?.addrs.length}
         <div class="addrs">
-          {#each a.found.addrs as ip (ip)}
+          {#each a.found.addrs as ip, i (i)}
             <button type="button" class="chip" class:on={a.addr === ip} onclick={() => set({ addr: ip })}>{ip}</button>
           {/each}
         </div>

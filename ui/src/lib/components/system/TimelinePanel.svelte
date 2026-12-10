@@ -78,7 +78,7 @@
     {:else if !t}
       <p class="muted pad">{system.timelineLoading ? "Reading the host's history…" : ""}</p>
     {:else}
-      {#each t.notes as n (n)}<p class="muted small pad note">{n}</p>{/each}
+      {#each t.notes as n, i (i)}<p class="muted small pad note">{n}</p>{/each}
       {#if !shown.length}
         <p class="muted pad">{t.events.length ? "Nothing matches." : `Nothing recorded in the last ${rangeLabel}.`}</p>
       {/if}

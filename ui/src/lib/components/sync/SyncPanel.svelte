@@ -215,7 +215,7 @@
       {#if info.listening}
         <dt>REACH IT AT</dt>
         <dd class="addrs">
-          {#each info.addresses as a (a)}
+          {#each info.addresses as a, i (i)}
             <button type="button" class="chip mono" title="Copy" onclick={() => void copy(a)}>{copied === a ? "copied" : a}</button>
           {:else}
             <span class="muted">no network address found</span>

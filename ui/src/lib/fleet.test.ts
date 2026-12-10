@@ -134,6 +134,7 @@ describe("fleet disks", () => {
     expect(fillText(f({ perDay: 0, spanDays: 3 }))).toBe("not growing");
     expect(fillText(f({ perDay: 1e9, daysLeft: 12.7, spanDays: 3 }))).toBe("full in about 12 days");
     expect(fillText(f({ perDay: 1e9, daysLeft: 0.25, spanDays: 3 }))).toBe("full in about 6 hours");
+    expect(fillText(f({ perDay: 1e9, daysLeft: 0.02, spanDays: 3 }))).toBe("full in about 1 hour");
     expect(rateText(31e9)).toBe("+31.0 GB/day");
     expect(rateText(-1.2e9)).toBe("−1.2 GB/day");
     expect(rateText(1e6)).toBe("flat");

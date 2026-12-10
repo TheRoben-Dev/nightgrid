@@ -232,6 +232,7 @@
   .host {
     border: 1px solid var(--line);
     padding: 8px 10px;
+    container-type: inline-size;
   }
   .host.t-bad {
     border-left: 2px solid var(--danger);
@@ -425,6 +426,19 @@
   .act {
     text-align: right;
     white-space: nowrap;
+  }
+  /* A narrow window: drop the sparkline and let the forecast wrap so the
+     row's button and the note under it stay inside the card. */
+  @container (max-width: 820px) {
+    .spark {
+      display: none;
+    }
+    .eta {
+      white-space: normal;
+    }
+    .note-row td.note {
+      overflow-wrap: anywhere;
+    }
   }
   .panel-row td {
     padding: 0;

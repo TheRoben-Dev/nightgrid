@@ -600,7 +600,7 @@ pub fn conditions(items: &[WatchItem], now: i64) -> Vec<Condition> {
             severity: if left <= 3 { Severity::Critical } else { Severity::Warn },
             title: i.name.clone(),
             detail: match left {
-                l if l < 0 => format!("{w} expired {} days ago", -l),
+                l if l < 0 => format!("{w} expired {} ago", crate::words::days(-l)),
                 0 => format!("{w} expires today"),
                 1 => format!("{w} expires tomorrow"),
                 l => format!("{w} expires in {l} days"),

@@ -250,7 +250,7 @@ pub fn parse_web(out: &str, now: i64) -> Vec<NetFinding> {
                     Some(ip),
                     Some(port),
                     Tone::Bad,
-                    format!("Certificate expired {} days ago", -days),
+                    format!("Certificate expired {} ago", crate::words::days(-days)),
                     format!("{subject}. Browsers refuse it and services that check it fail."),
                 ));
             } else if days < 14 {
@@ -258,7 +258,10 @@ pub fn parse_web(out: &str, now: i64) -> Vec<NetFinding> {
                     Some(ip),
                     Some(port),
                     Tone::Warn,
-                    format!("Certificate expires in {days} days"),
+                    match days {
+                        0 => "Certificate expires today".to_owned(),
+                        d => format!("Certificate expires in {}", crate::words::days(d)),
+                    },
                     format!("{subject}, issued by {issuer}."),
                 ));
             }

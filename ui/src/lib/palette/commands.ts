@@ -1,4 +1,3 @@
-import { api } from "../api";
 import { openExternal } from "../clipboard";
 import { SECTIONS } from "../sections";
 import { automation } from "../stores/automation.svelte";
@@ -54,7 +53,8 @@ export function buildCommands(): PaletteCommand[] {
       title: "Export diagnostics (app logs, secrets removed)…",
       group: "SETTINGS",
       keywords: ["diagnostics", "logs", "log file", "bug report", "support", "debug", "export", "troubleshoot"],
-      run: () => void api.diagnosticsExport().catch(() => undefined),
+      // Opens the button so the saved path (or the reason it failed) is shown.
+      run: () => void helper.point("settings-diagnostics-export", "Press Export diagnostics…: the file's path, or why it couldn't be saved, shows next to it."),
     },
     {
       id: "profile.import",

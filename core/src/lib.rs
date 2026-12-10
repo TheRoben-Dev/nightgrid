@@ -92,5 +92,6 @@ pub mod uptime;
 pub mod vnc;
 pub mod webui;
 pub mod win;
+pub mod words;
 
 pub use error::{Error, Result};

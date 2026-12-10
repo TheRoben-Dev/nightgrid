@@ -753,7 +753,11 @@ fn http_facts(raw: &str, now: i64, facts: &mut Vec<Fact>) {
             } else {
                 Tone::Ok
             };
-            let v = if days < 0 { format!("expired {} days ago", -days) } else { format!("in {days} days") };
+            let v = match days {
+                d if d < 0 => format!("expired {} ago", crate::words::days(-d)),
+                0 => "today".to_owned(),
+                d => format!("in {}", crate::words::days(d)),
+            };
             facts.push(fact("Expires", v, tone));
         }
     }

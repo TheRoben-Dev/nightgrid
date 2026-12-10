@@ -128,7 +128,10 @@ class DockerStore {
     const first = this.hostId === null ? hosts.preferred("docker") : undefined;
     if (first) this.select(first.id);
     else void this.refresh();
-    this.timer = setInterval(() => void this.refresh(true), POLL_MS);
+    // Skipped while the window is hidden (tray): no SSH round trips nobody sees.
+    this.timer = setInterval(() => {
+      if (typeof document === "undefined" || !document.hidden) void this.refresh(true);
+    }, POLL_MS);
     return () => {
       if (this.timer) clearInterval(this.timer);
       this.timer = null;

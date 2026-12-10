@@ -56,16 +56,21 @@ class CmdWidgetsStore {
       void (async () => {
         if (!this.loaded) await this.load();
         const w = this.byId(id);
-        if (!w || !this.watchers.has(id)) return;
+        // Stopped (or stopped and watched again) while loading: this entry is gone.
+        if (!w || this.watchers.get(id) !== entry) return;
         if (!this.readings[id]) void this.run(id);
         entry.timer = setInterval(() => {
           if (typeof document === "undefined" || !document.hidden) void this.run(id);
         }, w.intervalSecs * 1000);
       })();
     }
+    const mine = this.watchers.get(id);
+    let stopped = false;
     return () => {
+      if (stopped) return;
+      stopped = true;
       const e = this.watchers.get(id);
-      if (!e) return;
+      if (!e || e !== mine) return;
       if (--e.count <= 0) {
         if (e.timer) clearInterval(e.timer);
         this.watchers.delete(id);

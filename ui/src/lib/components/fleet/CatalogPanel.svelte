@@ -46,7 +46,7 @@
       {#each shown as h (h.hostId)}
         <h3 class="hd">{h.name.toUpperCase()} <span class="muted">{h.error ? "" : `${h.entries.length} container${h.entries.length === 1 ? "" : "s"}`}</span></h3>
         {#if h.error}<p class="error-text small pad">{h.error}</p>{/if}
-        {#each h.entries as e (e.name)}
+        {#each h.entries as e, i (`${e.name}|${i}`)}
           {@const key = `${h.hostId}/${e.name}`}
           <button type="button" class="crow" class:on={open === key} onclick={() => (open = open === key ? null : key)}>
             <span class="dot {e.state === 'running' ? 'ok' : 'muted'}">●</span>
@@ -57,7 +57,7 @@
           </button>
           {#if open === key}
             <div class="detail small">
-              {#if e.urls.length}<div><span class="label">URLS</span> {#each e.urls as u (u)}<span class="url data">{u}</span>{/each}</div>{/if}
+              {#if e.urls.length}<div><span class="label">URLS</span> {#each e.urls as u, i (i)}<span class="url data">{u}</span>{/each}</div>{/if}
               {#if e.health}<div><span class="label">HEALTH</span> {e.health}</div>{/if}
               {#if e.mounts.length}
                 <span class="label">DATA FOLDERS</span>
