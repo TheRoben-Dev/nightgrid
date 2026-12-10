@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
-## [Unreleased]
+## [1.29.1] "Glitched Packet" - 2026-12-10
 
 ### Fixed
 - **Package updates no longer blank the panel on multiarch hosts.** A host with two architectures (amd64 and i386 for Steam or Wine, arm64 and armhf on a Pi, x86_64 and i686 on dnf) lists the same package once per architecture, and System → UPDATES and Fleet → Updates stopped drawing. The second one is now named the way the package manager names it (`libc6:i386`, `glibc.i686`), so it can be held or updated on its own.
