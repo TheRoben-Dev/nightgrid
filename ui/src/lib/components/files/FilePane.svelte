@@ -346,7 +346,7 @@
   </div>
 
   <footer class="foot">
-    <span>{pane.visible.length} items</span>
+    <span>{pane.visible.length} item{pane.visible.length === 1 ? "" : "s"}</span>
     {#if pane.selected.length}<span class="selinfo">{pane.selected.length} selected · {formatSize(selectedSize)}</span>{/if}
     <span class="spacer"></span>
     {#if pane.loading}<span class="loading">LOADING…</span>{/if}

@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
+## [Unreleased]
+
+### Fixed
+- **A path with two mounts on it no longer breaks the host monitor.** When something is mounted twice on the same path (an NFS share by name and again by address, say), the host's mounts listed that path twice, which stopped the monitor from drawing. It now shows the mount on top, the one that's really in use.
+- **Holding a foreign-architecture package holds the right one.** On apt hosts with a second architecture, an update for only the i386 build of a package was listed under its plain name, so **Hold** landed on the native package and an existing hold didn't show. It's now always listed as `name:i386`.
+- **More "1 days" wording.** Restore drills, the access audit, trends, expiry and backup storage messages, and the item count in Files, read right for one.
+
+### Security
+- **Libraries with published security fixes are up to date**: the encrypted channel used by device sync, SSH and its RSA and elliptic-curve code, JSON and URL parsing, and the D-Bus code used on Linux. Devices on older versions keep syncing.
+
+### Changed
+- **Guides**: holding packages on hosts with two architectures, and a README that matches what the app does today.
+
 ## [1.29.1] "Glitched Packet" - 2026-12-10
 
 ### Fixed

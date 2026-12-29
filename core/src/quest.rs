@@ -498,7 +498,7 @@ trait NoneOrNo {
 }
 impl NoneOrNo for Option<String> {
     fn is_none_or_no(&self) -> bool {
-        self.as_deref().map_or(true, |v| v == "no")
+        self.as_deref().is_none_or(|v| v == "no")
     }
 }
 

@@ -57,7 +57,7 @@ pub fn valid_address(a: &str) -> bool {
         Some((h, p)) => (h, Some(p)),
         None => (rest, None),
     };
-    let port_ok = port.map_or(true, |p| !p.is_empty() && p.len() <= 5 && p.chars().all(|c| c.is_ascii_digit()));
+    let port_ok = port.is_none_or(|p| !p.is_empty() && p.len() <= 5 && p.chars().all(|c| c.is_ascii_digit()));
     let host_ok = (host.is_empty() && port.is_some())
         || (host.len() <= 253
             && host.split('.').enumerate().all(|(i, l)| {

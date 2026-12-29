@@ -271,13 +271,17 @@ fn pseudo_fs(t: &str) -> bool {
 
 /// Real filesystems from `/proc/mounts`, with sizes from `df`, first mount
 /// of each device only (bind mounts and Docker's per-container mounts of the
-/// same disk are dropped).
+/// same disk are dropped). Of several mounts stacked on one path only the last
+/// is reachable, and it's the one `df` measured, so the ones under it are
+/// dropped too.
 pub fn join_mounts(mounts: &[&str], df: &HashMap<String, (String, u64, u64, u64)>) -> Vec<MountUsage> {
     let mut seen_dev = std::collections::HashSet::new();
     let mut out = Vec::new();
-    for l in mounts {
+    let top: HashMap<&str, usize> =
+        mounts.iter().enumerate().filter_map(|(i, l)| Some((l.split_whitespace().nth(1)?, i))).collect();
+    for (i, l) in mounts.iter().enumerate() {
         let f: Vec<&str> = l.split_whitespace().collect();
-        if f.len() < 3 || pseudo_fs(f[2]) {
+        if f.len() < 3 || pseudo_fs(f[2]) || top.get(f[1]) != Some(&i) {
             continue;
         }
         let mount = f[1].replace("\\040", " ");
@@ -454,5 +458,24 @@ mod tests {
         assert_eq!(r.mem.used(), (1000 - 200 - 100 - 300) * 1024);
         assert!(r.mounts.is_empty() && r.temps.is_empty() && r.net.is_empty());
         assert_eq!(parse(""), Raw::default());
+    }
+
+    #[test]
+    fn stacked_mounts_are_listed_once() {
+        // The same share mounted twice on one path (by name, then by address),
+        // over an automount point.
+        let df = HashMap::from([
+            ("/".to_owned(), ("/dev/sda1".to_owned(), 100, 40, 60)),
+            ("/mnt/media".to_owned(), ("10.0.0.5:/media".to_owned(), 900, 300, 600)),
+        ]);
+        let mounts = [
+            "/dev/sda1 / ext4 rw 0 0",
+            "systemd-1 /mnt/media autofs rw 0 0",
+            "nas:/media /mnt/media nfs4 rw 0 0",
+            "10.0.0.5:/media /mnt/media nfs4 rw 0 0",
+        ];
+        let m = join_mounts(&mounts, &df);
+        let got: Vec<_> = m.iter().map(|m| (m.mount.as_str(), m.device.as_str())).collect();
+        assert_eq!(got, [("/", "/dev/sda1"), ("/mnt/media", "10.0.0.5:/media")]);
     }
 }

@@ -172,7 +172,7 @@ fn net(bridge: &str, vlan: Option<u32>, model: &str) -> String {
 }
 
 fn valid_vlan(v: Option<u32>) -> bool {
-    v.map_or(true, |v| (1..=4094).contains(&v))
+    v.is_none_or(|v| (1..=4094).contains(&v))
 }
 
 // ------------------------------------------------------------- scripts

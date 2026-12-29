@@ -330,7 +330,7 @@
       <label class="field span3">
         <span>Warn days before</span>
         <input class="input" inputmode="numeric" bind:value={auto.warn} placeholder={String(settings.value.alerts.certDays)} />
-        <span class="field-hint">Empty: Settings → Alerts ({settings.value.alerts.certDays} days).</span>
+        <span class="field-hint">Empty: Settings → Alerts ({settings.value.alerts.certDays} day{settings.value.alerts.certDays === 1 ? "" : "s"}).</span>
       </label>
       <label class="field span6">
         <span>Note</span>

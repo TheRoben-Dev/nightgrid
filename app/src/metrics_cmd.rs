@@ -322,7 +322,7 @@ async fn poll_host(app: AppHandle, host_id: HostId, wake: Arc<Notify>) {
                 backoff = 0;
                 nightgrid_core::power::clear(host_id);
                 // The power watch listens to systemd-logind: none on Windows.
-                if !windows && watcher.as_ref().map_or(true, |w| w.inner().is_finished()) {
+                if !windows && watcher.as_ref().is_none_or(|w| w.inner().is_finished()) {
                     watcher = Some(watch_power(app.clone(), host_id));
                 }
                 set_state(&mut state, PollState::Ok, None, None);

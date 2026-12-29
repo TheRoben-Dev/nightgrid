@@ -166,7 +166,7 @@ pub fn link_ok(to: &str) -> bool {
         return parts.next().is_none()
             && !view.is_empty()
             && view.chars().all(|c| c.is_ascii_lowercase())
-            && tab.map_or(true, |t| !t.is_empty() && t.chars().all(|c| c.is_ascii_lowercase() || c == '-'));
+            && tab.is_none_or(|t| !t.is_empty() && t.chars().all(|c| c.is_ascii_lowercase() || c == '-'));
     }
     if let Some(rest) = to.strip_prefix("https://") {
         let host = rest.split(['/', '?', '#']).next().unwrap_or("");
@@ -258,10 +258,10 @@ pub fn open(pubkey_b64: &str, json: &[u8], sig_b64: &str) -> Result<Feed, String
 /// are left to the UI, which knows what's turned on.
 pub fn applies(b: &Broadcast, app: &str, os: &str, now: i64) -> bool {
     (b.os.is_empty() || b.os.iter().any(|o| o == os))
-        && b.min_app.as_deref().map_or(true, |m| crate::kbpack::app_ok(m, app))
-        && b.max_app.as_deref().map_or(true, |m| crate::kbpack::app_ok(app, m))
-        && b.starts.as_deref().and_then(parse_time).map_or(true, |s| now >= s)
-        && b.expires.as_deref().and_then(parse_time).map_or(true, |e| now < e)
+        && b.min_app.as_deref().is_none_or(|m| crate::kbpack::app_ok(m, app))
+        && b.max_app.as_deref().is_none_or(|m| crate::kbpack::app_ok(app, m))
+        && b.starts.as_deref().and_then(parse_time).is_none_or(|s| now >= s)
+        && b.expires.as_deref().and_then(parse_time).is_none_or(|e| now < e)
 }
 
 /// The transmissions for this app, most urgent first (feed order otherwise).

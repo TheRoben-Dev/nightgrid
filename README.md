@@ -27,14 +27,15 @@ Most homelabs end up as a pile of browser tabs: Portainer for containers, Uptime
 | **Terminal & files** | Tabbed, split SSH terminals with auto-reconnect, jump hosts and `~/.ssh/config` import. Dual-pane SFTP with drag-and-drop transfers, and a built-in editor that opens when you run `nano` or `$EDITOR` on a server. |
 | **Docker** | Containers grouped by compose project, live logs, shells, bulk actions. Edit `compose.yaml` and `.env` in place, update stacks with snapshots and rollback, deploy stacks from git, keep secrets in an encrypted `.env` vault. |
 | **Monitoring** | Live CPU, memory, disk, network, temperature and GPU per host, with a year of downsampled history, drag-to-zoom charts and monthly uptime reports. |
-| **Services** | Health checks with latency, TLS and certificate expiry, a status page, Homepage import, and integrations for Plex, Pi-hole, AdGuard Home, AMP and Uptime Kuma. |
+| **Services** | Health checks with latency, TLS and certificate expiry, a status page, Homepage import, and 36 app cards: Plex, Jellyfin, the *arr apps, Immich, Pi-hole, TrueNAS, Synology, Uptime Kuma and more. |
 | **Fleet health** | Pending updates across every host with batch apply, SMART and ZFS/mdraid health with fill-up forecasts, backup monitoring (restic, borg, rsync) with test restores, UPS/NUT with group shutdown, cross-host log search and a login audit. |
 | **System** | systemd units and journal, cron and timer editor, firewall manager, reverse-proxy route editor (Caddy, Traefik), config drift against a baseline, and a per-host incident timeline. |
 | **Network** | A live map of hosts, containers and ports, opt-in LAN discovery from any host, internet-facing ports highlighted, SSH tunnels and SOCKS proxies, iperf3 speed tests and a built-in Tailscale client for reaching home when you're away. |
 | **VMs** | Proxmox VE management over SSH (no API token): guests, snapshots, backups, create and clone, hardware, network and firewall. Graphical VM consoles through a built-in VNC client, plus RDP via tunnel. |
 | **Automation** | Run commands across many hosts at once, snippets with variables, multi-step playbooks, scheduled jobs, Wake-on-LAN and scheduled power. |
 | **Alerts** | Thresholds, service and log alerts with a dependency graph so one outage raises one alert, runbooks attached to alerts, desktop notifications, webhooks and a menu-bar icon. |
-| **Knowledge** | Notes and runbooks with commands you can send straight to a terminal, all searchable and readable by DRIFT. |
+| **Knowledge** | Notes and runbooks with commands you can send straight to a terminal, plus a built-in offline Library: help for every view, homelab basics, guides and self-hosted apps. All searchable and readable by DRIFT. |
+| **Sync** | Encrypted profile exports, and direct sync between your computers over the LAN or a tailnet with snapshots to roll back to. No cloud account. |
 
 ### DRIFT, the local helper
 
@@ -61,7 +62,7 @@ Grab the latest build for your platform from [Releases](https://github.com/TheRo
 
 Add a host with **+** in the sidebar or import your `~/.ssh/config` with **IMP**, then press `Mod+1` for the Overview. The full tour is in [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md), and DRIFT can show you around on first launch.
 
-> Status: active development, **0.10.x**. Next up: the bundled offline knowledge base (M11). See [`docs/ROADMAP.md`](docs/ROADMAP.md) and [`CHANGELOG.md`](CHANGELOG.md).
+> Status: stable and actively developed. [`CHANGELOG.md`](CHANGELOG.md) lists what each release brought (also in the app, Settings → Updates), and [`docs/ROADMAP.md`](docs/ROADMAP.md) what was planned and shipped.
 
 ---
 
@@ -75,11 +76,14 @@ Add a host with **+** in the sidebar or import your `~/.ssh/config` with **IMP**
 | `core/` | `nightgrid-core` Rust library: storage, secrets, SSH/SFTP, Docker, metrics, services, automation, backups. UI-agnostic, unit tested. |
 | `app/` | Tauri 2 crate: window, commands, logging, platform workarounds. |
 | `ui/` | Svelte 5 + TypeScript frontend (Vite root). |
-| `docs/` | `USER_GUIDE.md`, `ARCHITECTURE.md`, `DECISIONS.md`. |
+| `llm/` | `nightgrid-llm`: llama.cpp runtime for DRIFT. |
+| `tailnet/` | Go sidecar for the built-in Tailscale client. |
+| `starters/` | Starter blueprints and presets shown in the app. |
+| `docs/` | `USER_GUIDE.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `kb/` (the in-app Library). |
 
 ## Prerequisites
 
-- Rust stable (1.80+) — <https://rustup.rs>
+- Rust stable (1.90+) — <https://rustup.rs>
 - Node 22+ and pnpm 10 (`corepack enable` picks up the pinned version)
 - Platform webview deps:
   - **macOS:** Xcode Command Line Tools (`xcode-select --install`).

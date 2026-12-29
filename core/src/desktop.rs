@@ -221,7 +221,7 @@ fn valid_host(h: &str) -> bool {
     if h.contains(':') {
         let (addr, zone) = h.split_once('%').map_or((h, None), |(a, z)| (a, Some(z)));
         return addr.parse::<std::net::Ipv6Addr>().is_ok()
-            && zone.map_or(true, |z| {
+            && zone.is_none_or(|z| {
                 !z.is_empty() && z.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_' || c == '-')
             });
     }
@@ -355,7 +355,7 @@ pub fn match_host<'a>(hosts: &'a [Host], target: &LinkTarget) -> Option<&'a Host
             .or_else(|| name.parse::<HostId>().ok().and_then(|id| hosts.iter().find(|h| h.id == id)))
             .or_else(|| hosts.iter().find(|h| same_address(&h.hostname, name))),
         LinkTarget::Address { user, host, port } => {
-            let port_ok = |h: &Host| port.map_or(true, |p| p == h.port);
+            let port_ok = |h: &Host| port.is_none_or(|p| p == h.port);
             if let Some(h) = hosts.iter().find(|h| h.name.eq_ignore_ascii_case(host) && port_ok(h)) {
                 return Some(h);
             }

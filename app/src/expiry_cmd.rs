@@ -153,7 +153,7 @@ pub(crate) fn refresh_due(app: &AppHandle, items: &[WatchItem], connected: &[Hos
         .filter(|i| {
             i.kind == WatchKind::CertFile
                 && i.host_id.is_some_and(|h| connected.contains(&h))
-                && i.checked_at.map_or(true, |t| now - t >= REFRESH_EVERY)
+                && i.checked_at.is_none_or(|t| now - t >= REFRESH_EVERY)
         })
         .cloned()
         .collect();

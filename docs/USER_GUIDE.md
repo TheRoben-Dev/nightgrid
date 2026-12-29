@@ -468,5 +468,5 @@ Secrets are kept only in the OS keychain (or inside an encrypted backup, if you 
 - **"needs a login"**: open a terminal on that host once so you can answer the password or host-key prompt. Background features never prompt.
 - **Windows hosts** (OpenSSH for Windows, e.g. Windows Server): see [Windows hosts](#windows-hosts) for what works there. For key login as an administrator account, the public key goes in `C:\ProgramData\ssh\administrators_authorized_keys` (readable only by Administrators and SYSTEM), not `~\.ssh\authorized_keys`; Settings → SSH keys does this for you once you can log in with a password.
 - **Keychain unavailable** (Linux without GNOME Keyring or KWallet): everything still works, but "remember" options can't save.
-- **Blank window on Linux with NVIDIA**: see the README section on WebKitGTK.
+- **Blank, laggy or glitchy window on Linux**: pick another mode under **Settings → Appearance → Linux rendering** and restart. If the window is too blank to get there, start Nightgrid once with `NIGHTGRID_DISABLE_DMABUF=1` (Compatible mode) from a terminal.
 - **Logs**: the folder is shown in Settings → Diagnostics. Set `NIGHTGRID_LOG=debug` for more detail.

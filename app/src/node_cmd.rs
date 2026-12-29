@@ -163,7 +163,7 @@ pub(crate) async fn ensure(app: &AppHandle, host: HostId) -> Option<Arc<NodeClie
     let (cached, stale) = with_link(host, |l| {
         if l.conn == ptr {
             if let Some(c) = l.client.clone().filter(|c| !c.is_closed()) {
-                let stale = !l.syncing && l.synced_at.map_or(true, |t| now - t >= RESYNC_SECS);
+                let stale = !l.syncing && l.synced_at.is_none_or(|t| now - t >= RESYNC_SECS);
                 return (Some(Some(c)), stale);
             }
             if l.state.is_some_and(|s| s != NodeState::Ready && s != NodeState::Off) && now - l.checked < RECHECK_SECS {
@@ -592,7 +592,7 @@ pub fn node_list(app: AppHandle) -> CmdResult<Vec<NodeView>> {
 pub async fn node_check(app: AppHandle, host_id: HostId) -> SysResult<NodeView> {
     connect_posix(&app, host_id, "node").await?;
     with_link(host_id, |l| {
-        if l.client.as_ref().map_or(true, |c| c.is_closed()) {
+        if l.client.as_ref().is_none_or(|c| c.is_closed()) {
             l.checked = 0;
         }
     });

@@ -97,7 +97,7 @@ pub struct Outage {
 /// Percent up out of the time seen up or down; `None` with nothing seen.
 pub fn availability(up: u64, down: u64) -> Option<f64> {
     let t = up + down;
-    (t > 0).then(|| up as f64 * 100.0 / t as f64)
+    (t > 0).then_some(up as f64 * 100.0 / t as f64)
 }
 
 fn parts(n: Node) -> (&'static str, i64) {

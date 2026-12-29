@@ -844,7 +844,7 @@ fn start_loop(app: &AppHandle) {
             };
             for p in peers {
                 let last = state.sync.attempts.lock().expect("poisoned").get(&p.id).copied();
-                let due = last.map_or(true, |t| t.elapsed() >= CATCH_UP);
+                let due = last.is_none_or(|t| t.elapsed() >= CATCH_UP);
                 if !(due || (changed && p.mode.sends())) {
                     continue;
                 }

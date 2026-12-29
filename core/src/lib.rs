@@ -4,6 +4,9 @@
 //! so it can be unit-tested without a webview. The Tauri crate (`app/`) is a
 //! thin layer of commands and events over this crate.
 
+// The DES (VNC, SNMP) and pixel loops read better with plain chunks.
+#![allow(clippy::chunks_exact_to_as_chunks)]
+
 pub mod access;
 pub mod alerts;
 pub mod automation;

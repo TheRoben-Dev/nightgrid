@@ -541,8 +541,8 @@ pub fn firewalld_add_command(zone: &str, services: &[String], ports: &[String]) 
 
 /// What a zone of `bp` adds on `t`: (services, ports) not there yet.
 pub fn zone_missing(z: &BpZone, t: Option<&BpZone>) -> (Vec<String>, Vec<String>) {
-    let services = z.services.iter().filter(|s| t.map_or(true, |x| !x.services.contains(s))).cloned().collect();
-    let ports = z.ports.iter().filter(|p| t.map_or(true, |x| !x.ports.contains(p))).cloned().collect();
+    let services = z.services.iter().filter(|s| t.is_none_or(|x| !x.services.contains(s))).cloned().collect();
+    let ports = z.ports.iter().filter(|p| t.is_none_or(|x| !x.ports.contains(p))).cloned().collect();
     (services, ports)
 }
 

@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: M2 (SFTP + editor)._
+_The diagram is the original outline (hosts, terminals, files); the sections below cover each feature as it was added._
 
 ```
 ┌──────────────────────────── Tauri window (WKWebView / WebView2 / WebKitGTK) ───────────────────────────┐

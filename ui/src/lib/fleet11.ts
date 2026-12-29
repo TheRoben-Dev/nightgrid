@@ -26,7 +26,7 @@ export function catalogMatch(e: CatalogHost["entries"][number], q: string): bool
 // ---- drills
 
 export const EVERY = [0, 7, 14, 30, 90];
-export const everyLabel = (d: number) => (d === 0 ? "by hand" : d === 7 ? "weekly" : `every ${d} days`);
+export const everyLabel = (d: number) => (d === 0 ? "by hand" : d === 1 ? "daily" : d === 7 ? "weekly" : `every ${d} days`);
 
 export function blankDrill(hostId: number): Drill {
   return { id: null, name: "", kind: "job", hostId, jobId: null, node: null, guestKind: null, vmid: null, storage: null, targetStorage: null, everyDays: 30, enabled: true };

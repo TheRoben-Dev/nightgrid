@@ -81,7 +81,7 @@ pub struct Point {
 
 impl Point {
     pub fn from_sample(s: &Sample) -> Self {
-        let pct = |used: u64, total: u64| (total > 0).then(|| (used as f64 / total as f64 * 100.0) as f32);
+        let pct = |used: u64, total: u64| (total > 0).then_some((used as f64 / total as f64 * 100.0) as f32);
         Self {
             ts: (s.ts / 1000.0).floor(),
             cpu: s.cpu,

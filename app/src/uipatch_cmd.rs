@@ -261,7 +261,7 @@ fn status(state: &AppState, patches: &UiPatches, updated: bool) -> UiPatchStatus
     let stored = uipack::load_stored(&state.data_dir, PUBKEY, &target()).ok().flatten();
     let bad = BootState::load(&state.data_dir).bad;
     let waiting = stored
-        .filter(|p| running.as_ref().map_or(true, |r| u64::from(r.built) != p.built) && !bad.contains(&p.built))
+        .filter(|p| running.as_ref().is_none_or(|r| u64::from(r.built) != p.built) && !bad.contains(&p.built))
         .map(|p| info(&p));
     let (checked_at, error) = patches.last.lock().unwrap().clone();
     UiPatchStatus {

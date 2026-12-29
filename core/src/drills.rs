@@ -179,7 +179,13 @@ pub fn report(d: &Drill, host: &str, runs: &[DrillRun]) -> String {
     let mut md = format!(
         "# Restore drill: {}\n\nHost: {host}. Drill: {what}. Schedule: {}.\n\n{ok} of {} runs passed.\n",
         d.name,
-        if d.every_days == 0 { "by hand".to_owned() } else { format!("every {} days", d.every_days) },
+        if d.every_days == 0 {
+            "by hand".to_owned()
+        } else if d.every_days == 1 {
+            "every day".to_owned()
+        } else {
+            format!("every {} days", d.every_days)
+        },
         runs.len()
     );
     for r in runs {

@@ -97,7 +97,7 @@ pub fn parse_queue(kind: IntegrationKind, v: &Value) -> (Vec<AppRow>, u64) {
             };
             let size = n(r, "size").unwrap_or(0.0);
             let left = n(r, "sizeleft").unwrap_or(0.0);
-            let progress = (size > 0.0).then(|| (size - left) / size * 100.0);
+            let progress = (size > 0.0).then_some((size - left) / size * 100.0);
             let mut meta = vec![s(r, "trackedDownloadState").to_lowercase()];
             if meta[0].is_empty() {
                 meta[0] = status.clone();
