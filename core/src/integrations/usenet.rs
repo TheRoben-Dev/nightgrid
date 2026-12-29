@@ -116,7 +116,7 @@ pub fn build_nzbget(version: &str, status: &Value, groups: &Value) -> AppStatus 
                     _ => AppRowState::Idle,
                 };
                 let (size, left) = (n(g, "FileSizeMB").unwrap_or(0.0), n(g, "RemainingSizeMB").unwrap_or(0.0));
-                let progress = (size > 0.0).then(|| (size - left) / size * 100.0);
+                let progress = (size > 0.0).then_some((size - left) / size * 100.0);
                 let meta = format!("{} · {}", st.to_lowercase().replace('_', " "), super::app::bytes(size * MB));
                 let id = s(g, "NZBID");
                 let name = s(g, "NZBName");

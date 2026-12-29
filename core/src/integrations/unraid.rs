@@ -39,7 +39,7 @@ fn disk_row(d: &Value) -> AppRow {
     }
     // fs sizes are KiB.
     let (size, used) = (n(d, "fsSize").unwrap_or(0.0) * 1024.0, n(d, "fsUsed").unwrap_or(0.0) * 1024.0);
-    let pct = (size > 0.0).then(|| used / size * 100.0);
+    let pct = (size > 0.0).then_some(used / size * 100.0);
     if size > 0.0 {
         meta.push(format!("{} of {}", bytes(used), bytes(size)));
     }

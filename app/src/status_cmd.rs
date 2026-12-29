@@ -331,7 +331,7 @@ pub fn snapshot(app: &AppHandle, with_addresses: bool) -> StatusSnapshot {
             };
             if let (Some(s), "ok") = (sample, st) {
                 hs.cpu = s.cpu;
-                hs.mem = (s.mem_total > 0).then(|| s.mem_used as f32 * 100.0 / s.mem_total as f32);
+                hs.mem = (s.mem_total > 0).then_some(s.mem_used as f32 * 100.0 / s.mem_total as f32);
                 hs.disk = s
                     .mounts
                     .iter()
