@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org/). Changes go under **[Unreleased]**; the release train names the version when it ships them and gives every release a codename (`scripts/codenames.mjs`), shown in the heading, the GitHub release title and the app.
 
-## [Unreleased]
+## [1.29.2] "Synthetic Antenna" - 2026-12-29
 
 ### Fixed
 - **A path with two mounts on it no longer breaks the host monitor.** When something is mounted twice on the same path (an NFS share by name and again by address, say), the host's mounts listed that path twice, which stopped the monitor from drawing. It now shows the mount on top, the one that's really in use.
