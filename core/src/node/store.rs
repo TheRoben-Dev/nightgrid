@@ -41,7 +41,7 @@ impl Store {
         let old: Option<String> =
             tx.query_row("SELECT node_id FROM node_hosts WHERE host_id = ?1", [host], |r| r.get(0)).optional()?;
         let reset = matches!(&old, Some(o) if !o.is_empty() && o != node_id);
-        if reset || old.as_deref().map_or(true, str::is_empty) {
+        if reset || old.as_deref().is_none_or(str::is_empty) {
             tx.execute("DELETE FROM node_sync WHERE host_id = ?1", [host])?;
         }
         tx.execute(

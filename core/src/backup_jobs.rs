@@ -125,7 +125,7 @@ pub struct BackupJobInput {
 
 /// "26 hours", "3 days".
 pub fn stale_words(hours: u32) -> String {
-    if hours % 24 == 0 && hours >= 48 {
+    if hours.is_multiple_of(24) && hours >= 48 {
         format!("{} days", hours / 24)
     } else if hours == 1 {
         "hour".into()
@@ -391,7 +391,7 @@ pub(crate) fn mark_stale(st: &mut BackupStatus, j: &BackupJob, host_now: f64, up
             (None, Some(_)) => true,
             // No run since the host booted: only stale once it has
             // been up longer than the limit.
-            (None, None) => j.source == BackupSource::Path || uptime.map_or(true, |u| u > limit),
+            (None, None) => j.source == BackupSource::Path || uptime.is_none_or(|u| u > limit),
         };
 }
 

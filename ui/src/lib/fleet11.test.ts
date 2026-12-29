@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { HostCapacity, Replay } from "./api";
-import { WORKLOADS, catalogMatch, duration, eventsUntil, fit, pointAt, sizing } from "./fleet11";
+import { WORKLOADS, catalogMatch, duration, everyLabel, eventsUntil, fit, pointAt, sizing } from "./fleet11";
 
 const GB = 1e9;
 const cap = (p: Partial<HostCapacity>): HostCapacity => ({ hostId: 1, spec: { hostId: 1, cores: 8, memTotal: 32 * GB, at: 0 }, cpuAvg: 10, cpuP95: 30, memAvg: 40, memP95: 50, gpuP95: null, hours: 200, disks: [{ mount: "/", size: 500 * GB, used: 100 * GB, daysLeft: null }], ...p });
 const w = (id: string) => WORKLOADS.find((x) => x.id === id)!;
+
+describe("drill schedule", () => {
+  it("reads naturally", () => {
+    expect([0, 1, 7, 30].map(everyLabel)).toEqual(["by hand", "daily", "weekly", "every 30 days"]);
+  });
+});
 
 describe("capacity", () => {
   it("fits, gets tight and refuses", () => {

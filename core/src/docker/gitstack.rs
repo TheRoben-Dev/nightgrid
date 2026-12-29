@@ -80,7 +80,7 @@ pub fn valid_url(u: &str) -> bool {
         // user@host:path (no scheme, a colon before any slash)
         let colon = u.find(':');
         let slash = u.find('/');
-        colon.is_some_and(|c| c > 0 && slash.map_or(true, |s| c < s)) && !u.contains("://")
+        colon.is_some_and(|c| c > 0 && slash.is_none_or(|s| c < s)) && !u.contains("://")
     };
     scheme || scp || u.starts_with('/')
 }

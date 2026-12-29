@@ -35,6 +35,7 @@ Nothing is held until you say so. Held things aren't counted as pending, the Ove
 - [ ] **One package**: open the host's list and choose **Hold** on the row (or in [System](view:system) → **updates**, which asks for the sudo password when needed). On apt, dnf with versionlock and Windows the hold is set on the host itself (`apt-mark hold`, `dnf versionlock add`, hiding the update in Windows Update), so unattended upgrades and every other tool respect it too. On pacman, and dnf without the versionlock plugin, it's held in Nightgrid: Nightgrid's upgrades leave it out (`--ignore`, `-x`), but other tools on the host don't know about it.
 - [ ] **A container image or a stack**: [Docker](view:docker) → stack → **Updates** → **Hold** on an image, or **Hold stack**. Also **Hold** next to an image in **Check images**. Pull and Update then skip its services; checks still say when a newer version exists, marked HELD.
 - [ ] Packages held on the host outside Nightgrid (an earlier `apt-mark hold`, `IgnorePkg` in pacman.conf) show as HELD too, and **Release** works on them.
+- [ ] On apt hosts with a second architecture (i386 for Steam or Wine, armhf on a Pi), those packages are named like `libc6:i386`. Each architecture is held on its own, so hold both rows to keep the pair together.
 
 ## Part 4 · Order matters
 

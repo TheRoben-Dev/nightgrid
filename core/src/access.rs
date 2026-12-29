@@ -628,8 +628,9 @@ pub fn findings(r: &AccessReport) -> Vec<Finding> {
             add(
                 FindingLevel::Bad,
                 format!(
-                    "Password logins are on, {} failed attempts in {} days, and nothing bans them",
-                    r.failed_total, r.days
+                    "Password logins are on, {} failed attempts in {}, and nothing bans them",
+                    r.failed_total,
+                    crate::words::days(i64::from(r.days))
                 ),
             );
         } else {
@@ -638,7 +639,11 @@ pub fn findings(r: &AccessReport) -> Vec<Finding> {
     } else if r.failed_total >= MANY_FAILURES && !banning {
         add(
             FindingLevel::Warn,
-            format!("{} failed attempts in {} days and no fail2ban or CrowdSec", r.failed_total, r.days),
+            format!(
+                "{} failed attempts in {} and no fail2ban or CrowdSec",
+                r.failed_total,
+                crate::words::days(i64::from(r.days))
+            ),
         );
     }
     let pw_logins: Vec<&LoginEvent> =

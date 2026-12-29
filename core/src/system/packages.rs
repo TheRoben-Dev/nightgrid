@@ -119,6 +119,7 @@ pub fn check_command() -> String {
            else echo '@os-missing'; fi; \
          elif command -v apt-get >/dev/null 2>&1; then echo '@mgr apt'; \
            s=$(stat -c %Y /var/cache/apt/pkgcache.bin 2>/dev/null || stat -c %Y /var/lib/apt/lists 2>/dev/null || echo 0); echo \"@age $(( $(date +%s) - s ))\"; \
+           echo \"@arch $(dpkg --print-architecture 2>/dev/null)\"; \
            LANG=C apt list --upgradable 2>/dev/null; apt-mark showhold 2>/dev/null | sed 's/^/@held /'; \
          elif command -v dnf >/dev/null 2>&1; then echo '@mgr dnf'; LANG=C dnf -q check-update 2>/dev/null; \
            if dnf versionlock --help >/dev/null 2>&1; then echo '@vl'; LANG=C dnf -q versionlock list 2>/dev/null | sed 's/^/@lock /'; fi; \
@@ -134,9 +135,9 @@ pub fn check_command() -> String {
     ))
 }
 
-fn parse_apt(text: &str) -> Vec<PackageUpdate> {
+fn parse_apt(text: &str, native: Option<&str>) -> Vec<PackageUpdate> {
     // bash/jammy-updates 5.1-6ubuntu1.1 amd64 [upgradable from: 5.1-6ubuntu1]
-    let list = text
+    let mut list = text
         .lines()
         .filter(|l| l.contains("[upgradable from:"))
         .filter_map(|l| {
@@ -151,6 +152,16 @@ fn parse_apt(text: &str) -> Vec<PackageUpdate> {
             ))
         })
         .collect::<Vec<_>>();
+    // A foreign package is always `name:arch`, as `apt-mark` names it, also
+    // when it's the only one of its name with an update: the plain name is
+    // the native package, so a hold would land on the wrong one.
+    if let Some(native) = native {
+        for (p, arch) in &mut list {
+            if !arch.is_empty() && arch != native && arch != "all" {
+                p.name = format!("{}:{arch}", p.name);
+            }
+        }
+    }
     qualify_arches(list, ':')
 }
 
@@ -314,7 +325,10 @@ pub fn parse_check(out: &str) -> UpdatesReport {
     let (ostree_updates, staged, ostree_note) =
         if manager == Some(Manager::Ostree) { parse_ostree(list) } else { (Vec::new(), false, None) };
     let updates = match manager {
-        Some(Manager::Apt) => parse_apt(&body),
+        Some(Manager::Apt) => parse_apt(
+            &body,
+            list.lines().find_map(|l| l.strip_prefix("@arch ")).map(str::trim).filter(|a| !a.is_empty()),
+        ),
         Some(Manager::Dnf) => parse_dnf(&body),
         Some(Manager::Pacman) => parse_pacman(&body),
         Some(Manager::Ostree) => ostree_updates,
@@ -495,12 +509,34 @@ mod tests {
             "libc6/jammy-updates 2.35-0ubuntu3.8 amd64 [upgradable from: 2.35-0ubuntu3.7]\n\
              libc6/jammy-updates 2.35-0ubuntu3.8 i386 [upgradable from: 2.35-0ubuntu3.7]\n\
              bash/jammy-updates 5.1-6ubuntu1.1 amd64 [upgradable from: 5.1-6ubuntu1]\n",
+            None,
         );
         let names: Vec<&str> = apt.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["libc6", "libc6:i386", "bash"]);
         let dnf = parse_dnf("glibc.x86_64   2.34-100.el9   baseos\nglibc.i686   2.34-100.el9   baseos\nglibc.i686   2.34-100.el9   baseos\n");
         let names: Vec<&str> = dnf.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["glibc", "glibc.i686"]);
+    }
+
+    #[test]
+    fn a_foreign_package_alone_keeps_its_architecture() {
+        // Only the i386 build has an update, and it's held: the row must be
+        // the held one, not the native libc6.
+        let r = report(
+            "@mgr apt\n@arch amd64\nlibc6/jammy-updates 2.35-0ubuntu3.8 i386 [upgradable from: 2.35-0ubuntu3.7]\n\
+             tzdata/jammy-updates 2026b all [upgradable from: 2026a]\n@held libc6:i386\n",
+            "",
+        );
+        let names: Vec<&str> = r.updates.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["libc6:i386", "tzdata"]);
+        assert!(r.updates[0].held && !r.updates[1].held);
+        // Both architectures, foreign one listed first.
+        let r = report(
+            "@mgr apt\n@arch amd64\nlibc6/x 2 i386 [upgradable from: 1]\nlibc6/x 2 amd64 [upgradable from: 1]\n",
+            "",
+        );
+        let names: Vec<&str> = r.updates.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["libc6:i386", "libc6"]);
     }
 
     fn report(list: &str, reboot: &str) -> UpdatesReport {

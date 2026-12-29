@@ -7,4 +7,6 @@ version = "1.29.1"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/TheRoben-Dev/nightgrid"
-rust-version = "1.80"
+# What the dependencies need. Keep it honest: `cargo update` skips releases,
+# security fixes included, that need a newer Rust than this.
+rust-version = "1.90"

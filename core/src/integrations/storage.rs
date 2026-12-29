@@ -325,7 +325,7 @@ pub fn build_pbs(version: &Value, stores: &Value, tasks: &Value) -> AppStatus {
             } else if let Some(full) = n(d, "estimated-full-date").filter(|x| *x > 0.0) {
                 let days = (full - crate::services::check::now_unix() as f64) / 86_400.0;
                 if (0.0..3650.0).contains(&days) {
-                    r.meta.push_str(&format!(" · full in ~{days:.0} days"));
+                    r.meta.push_str(&format!(" · full in ~{}", crate::words::days(days.round() as i64)));
                     if days < 30.0 {
                         r.state = r.state.max_warn();
                     }

@@ -100,7 +100,7 @@ pub fn wanted(meta: &Meta, installed: Option<u32>, bundled: u32, app: &str) -> b
     meta.format == FORMAT
         && app_ok(&meta.min_app, app)
         && meta.version > bundled
-        && installed.map_or(true, |v| meta.version > v)
+        && installed.is_none_or(|v| meta.version > v)
 }
 
 /// Checks a minisign signature in the Tauri updater's encoding (both the

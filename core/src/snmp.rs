@@ -478,7 +478,7 @@ impl Client {
                             for (i, b) in iv.iter_mut().enumerate() {
                                 *b = pk[8 + i] ^ salt[i];
                             }
-                            while data.len() % 8 != 0 {
+                            while !data.len().is_multiple_of(8) {
                                 data.push(0);
                             }
                             des_cbc(pk, &iv, &mut data, false);

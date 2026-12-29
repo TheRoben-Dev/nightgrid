@@ -74,7 +74,7 @@ export function inWords(days: number): string {
  */
 export function describeTrend(t: Trend | null, what: string, target: number): { text: string; tone: "ok" | "warn" | "crit" } | null {
   if (!t) return null;
-  const rate = `${t.perDay >= 0 ? "+" : ""}${t.perDay.toFixed(t.perDay < 1 && t.perDay > -1 ? 2 : 1)} %/day over ${Math.round(t.spanDays)} days`;
+  const rate = `${t.perDay >= 0 ? "+" : ""}${t.perDay.toFixed(t.perDay < 1 && t.perDay > -1 ? 2 : 1)} %/day over ${Math.round(t.spanDays) === 1 ? "a day" : `${Math.round(t.spanDays)} days`}`;
   if (t.perDay < -FLAT) return { text: `${what}: falling (${rate})`, tone: "ok" };
   if (t.perDay <= FLAT) return { text: `${what}: steady (${rate})`, tone: "ok" };
   if (t.r2 < 0.5) return { text: `${what}: rising slowly but unevenly (${rate})`, tone: "ok" };

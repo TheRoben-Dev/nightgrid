@@ -105,7 +105,7 @@ fn path_ok(p: &str) -> bool {
 
 /// Whether a published pack should be downloaded for this app.
 pub fn wanted(e: &IndexEntry, have: Option<u64>, app: &str) -> bool {
-    id_ok(&e.id) && (e.min_app.is_empty() || app_ok(&e.min_app, app)) && have.map_or(true, |h| e.built > h)
+    id_ok(&e.id) && (e.min_app.is_empty() || app_ok(&e.min_app, app)) && have.is_none_or(|h| e.built > h)
 }
 
 /// Unzips and checks a pack's shape (not its signature: see [`open`]).

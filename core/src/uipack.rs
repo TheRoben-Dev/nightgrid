@@ -112,7 +112,7 @@ impl Target<'_> {
 pub fn wanted(meta: &Meta, target: &Target, have: Option<u64>, bad: &[u64]) -> bool {
     meta.format == FORMAT
         && target.fits(&meta.app_version, &meta.api_hash, meta.built).is_ok()
-        && have.map_or(true, |h| meta.built > h)
+        && have.is_none_or(|h| meta.built > h)
         && !bad.contains(&meta.built)
 }
 

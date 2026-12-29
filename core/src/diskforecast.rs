@@ -483,7 +483,7 @@ fn find_owner(fleet: &[FleetHost], me: usize, f: &MountForecast, now: i64) -> Op
                 },
                 _ => continue,
             };
-            if best.map_or(true, |b| score > b.2) {
+            if best.is_none_or(|b| score > b.2) {
                 best = Some((hi, fi, score));
             }
         }

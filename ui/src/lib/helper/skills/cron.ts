@@ -116,7 +116,7 @@ export function describeCron(expr: string): string | null {
   const m = c.minute;
   const h = c.hour;
   if (m.any && h.any) time = "Every minute";
-  else if (m.step && h.any) time = `Every ${m.step} minutes`;
+  else if (m.step && h.any) time = m.step === 1 ? "Every minute" : `Every ${m.step} minutes`;
   else if (m.step && !h.any) time = `Every ${m.step} minutes during hour${h.values.length > 1 ? "s" : ""} ${spans(h.values, pad)}`;
   else if (m.any) time = `Every minute during hour${h.values.length > 1 ? "s" : ""} ${spans(h.values, pad)}`;
   else if (h.any) time = m.values.length === 1 ? (m.values[0] === 0 ? "Every hour, on the hour" : `Every hour at minute ${m.values[0]}`) : `Every hour at minutes ${list(m.values.map(String))}`;

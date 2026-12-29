@@ -475,7 +475,7 @@ pub fn valid_source(s: &str) -> bool {
     let (ip, bits) = s.split_once('/').map_or((s, None), |(a, b)| (a, Some(b)));
     let Ok(addr) = ip.parse::<std::net::IpAddr>() else { return false };
     let max = if addr.is_ipv4() { 32 } else { 128 };
-    bits.map_or(true, |b| b.parse::<u8>().is_ok_and(|n| n <= max))
+    bits.is_none_or(|b| b.parse::<u8>().is_ok_and(|n| n <= max))
 }
 
 /// The text fields of a starter that may hold `{{NAME}}`.

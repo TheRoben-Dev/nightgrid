@@ -108,7 +108,7 @@
       </div>
       <p class="muted small note">
         Certificates are read by <code>openssl</code> on the host from its own port 443, as the proxy serves them. Traefik's file provider is read only for the routes Nightgrid keeps there, and Caddy's JSON config isn't read. Yellow = expires within
-        {warnDays} days.
+        {warnDays} day{warnDays === 1 ? "" : "s"}.
       </p>
     {/if}
   </div>

@@ -92,14 +92,14 @@ impl Silence {
         }
         match self.mode {
             SilenceMode::Ack => {
-                self.key.as_deref() == Some(a.key.as_str()) && self.severity.map_or(true, |s| a.severity <= s)
+                self.key.as_deref() == Some(a.key.as_str()) && self.severity.is_none_or(|s| a.severity <= s)
             }
             SilenceMode::Mute => match &self.key {
                 Some(k) => *k == a.key,
                 None => {
                     (self.kind.is_some() || self.host_id.is_some())
-                        && self.kind.map_or(true, |k| k == a.kind)
-                        && self.host_id.map_or(true, |h| a.host_id == Some(h))
+                        && self.kind.is_none_or(|k| k == a.kind)
+                        && self.host_id.is_none_or(|h| a.host_id == Some(h))
                 }
             },
         }

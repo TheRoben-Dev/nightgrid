@@ -215,7 +215,7 @@ fn job(j: &Value) -> PveBackupJob {
     PveBackupJob {
         id: s(j, "id"),
         // Jobs are enabled unless `enabled` says 0.
-        enabled: j.get("enabled").map_or(true, |_| b(j, "enabled")),
+        enabled: j.get("enabled").is_none_or(|_| b(j, "enabled")),
         schedule: opt_s(j, "schedule").or_else(|| opt_s(j, "starttime")).unwrap_or_default(),
         storage: s(j, "storage"),
         mode: opt_s(j, "mode").unwrap_or_else(|| "snapshot".into()),
